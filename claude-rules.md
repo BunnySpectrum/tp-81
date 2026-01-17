@@ -20,6 +20,48 @@ File names should use lowercase. Use hypens in place of underscores or spaces be
 h2. Units
 Units will be specified in millimeters.
 
+h2. Epsilon Convention
+When using `difference()` to cut shapes, surfaces that are exactly coplanar can cause rendering artifacts (z-fighting). Define `epsilon = 0.001` at the top of the file and use it to offset cut operations slightly.
+
+Example:
+```
+epsilon = 0.001;
+
+difference() {
+    cylinder(h=10, d=20);
+    translate([0, 0, -epsilon])
+        cylinder(h=5 + epsilon, d=10);  // Cut extends slightly beyond surfaces
+}
+```
+
+h2. Derived Measurements
+When a measurement can be calculated from others, compute it and add a comment explaining the derivation:
+```
+layer_a_height = 1.5;
+layer_b_height = 6.0;  // Overall length (7.5) minus head height (1.5)
+```
+This makes the relationship between measurements explicit and easier to verify.
+
+h2. Color Specification
+- Use named colors when available (e.g., `color("silver")`)
+- Use RGB arrays for custom colors (e.g., `color([0.15, 0.15, 0.15])` for dark grey)
+- Add metadata comment at top of file noting the intended color (e.g., `// Color: silver`)
+
+h2. Metadata Comments
+At the top of each .scad file, include relevant metadata as comments:
+- Part name
+- Quantity (if known)
+- Color
+- Source/reference (if applicable)
+
+Example:
+```
+// Part: M2x7.5 Phillips Pan Head Screw
+// Quantity: 4
+// Color: silver
+// Source: TP-81 teardown
+```
+
 h2. Libraries
 You are allowed to use only the following libraries:
 
@@ -39,11 +81,41 @@ If there are ever more than 26 layers, the 27th layer is `aa`, the 28th layer is
 h3. Layer order
 Each layer requested by the user has the following rules:
 - the first layer starts at the origin (0, 0, 0)
-- each subsequent layer starts at a Z level above the height of the previous layer
+- each subsequent layer starts at a Z level adjacent to the previous layer
 - each layer is centered at x=0 and y=0
+
+h3. Layer direction
+By default, layers stack in the +Z direction (each layer is above the previous). However, some parts have layers that extend in the -Z direction:
+- The "primary" or "top" layer (layer_a) starts at origin
+- Subsequent layers may extend in +Z or -Z depending on the part geometry
+- The user will indicate direction, or it can be inferred from context (e.g., screw shafts extend downward from the head, so use -Z)
 
 h3. Layer modification
 The user may ask you to change how a layer is implemented. In these cases, it's important we minimize changes to the other layers. Implement layers so they have minimal dependencies on the other layers. But if we change how thick the first layer is, we want the second (and later) layers to shift a corresponding amount in Z.
+
+h3. Feature modifications to layers
+Features like Phillips patterns, chamfers, or holes that modify a layer should:
+- Add parameters with the layer prefix (e.g., `layer_a_phillips_depth`, `layer_a_phillips_width`)
+- Use `difference()` or `union()` within the layer's module
+- Keep the feature implementation inside the layer's module
+
+Example:
+```
+// Layer A parameters
+layer_a_diameter = 4.0;
+layer_a_height = 1.5;
+layer_a_phillips_depth = 0.8;
+layer_a_phillips_width = 0.5;
+
+module layer_a() {
+    difference() {
+        cylinder(h=layer_a_height, d=layer_a_diameter);
+        // Phillips cross pattern cut into top
+        translate([0, 0, layer_a_height - layer_a_phillips_depth + epsilon])
+            phillips_pattern(layer_a_phillips_width, layer_a_phillips_depth);
+    }
+}
+```
 
 h1. Examples
 h2. Screw missing thread pitch measurement
