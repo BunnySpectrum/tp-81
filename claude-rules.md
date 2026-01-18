@@ -70,7 +70,21 @@ bun-gear.scad
 - use case: creating gears
 
 h2. Modules
-You may be asked to make a part in multiple layers. Each layer should be implemented as a `module` in OpenScad. Prefer passing variables into the module instead of relying on a global symbol. Parameters needed for a layer should be grouped together in the OpenScad file. The parameters should also share a common prefix. For example, if `layer_a` requires a `diameter` and `height`, it's symbols should be named `layer_a_diameter` and `layer_a_height`.
+You may be asked to make a part in multiple layers. Each layer should be implemented as a `module` in OpenScad. Pass variables into the module as parameters instead of relying on global symbols. Parameters needed for a layer should be grouped together in the OpenScad file. The parameters should also share a common prefix. For example, if `layer_a` requires a `diameter` and `height`, its symbols should be named `layer_a_diameter` and `layer_a_height`.
+
+Example:
+```
+// Layer A parameters
+layer_a_diameter = 4.0;
+layer_a_height = 1.5;
+
+module layer_a(diameter, height) {
+    cylinder(h=height, d=diameter);
+}
+
+// Assembly
+layer_a(layer_a_diameter, layer_a_height);
+```
 
 h2. Layers
 h3. Layer names
@@ -96,6 +110,7 @@ The user may ask you to change how a layer is implemented. In these cases, it's 
 h3. Feature modifications to layers
 Features like Phillips patterns, chamfers, or holes that modify a layer should:
 - Add parameters with the layer prefix (e.g., `layer_a_phillips_depth`, `layer_a_phillips_width`)
+- Pass feature parameters into the module along with other layer parameters
 - Use `difference()` or `union()` within the layer's module
 - Keep the feature implementation inside the layer's module
 
@@ -107,14 +122,17 @@ layer_a_height = 1.5;
 layer_a_phillips_depth = 0.8;
 layer_a_phillips_width = 0.5;
 
-module layer_a() {
+module layer_a(diameter, height, phillips_depth, phillips_width) {
     difference() {
-        cylinder(h=layer_a_height, d=layer_a_diameter);
+        cylinder(h=height, d=diameter);
         // Phillips cross pattern cut into top
-        translate([0, 0, layer_a_height - layer_a_phillips_depth + epsilon])
-            phillips_pattern(layer_a_phillips_width, layer_a_phillips_depth);
+        translate([0, 0, height - phillips_depth + epsilon])
+            phillips_pattern(phillips_width, phillips_depth);
     }
 }
+
+// Assembly
+layer_a(layer_a_diameter, layer_a_height, layer_a_phillips_depth, layer_a_phillips_width);
 ```
 
 h1. Examples
