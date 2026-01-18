@@ -80,7 +80,7 @@ module layer_c(hook_len, hook_rad, wire_diam) {
 }
 
 // Assembly
-$fn = 60;  // Smooth curves for the helix
+$fn = 180;  // Smooth curves for the helix (increased for smoother coil)
 
 color("silver") {
     // Layer A: Bottom hook (at origin, extends downward)
