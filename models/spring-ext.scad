@@ -3,6 +3,9 @@
 // Color: Silver (metallic)
 // Source: User specification (Overall: 5.2mm, Body: 2.5mm, Diameter: 1.35mm)
 
+include <../libraries/BOSL2/std.scad>
+include <../libraries/BOSL2/skin.scad>
+
 epsilon = 0.001;
 
 // Overall dimensions
@@ -41,29 +44,11 @@ module layer_a(hook_len, hook_rad, wire_diam) {
 
 // Layer B: Coiled spring body
 module layer_b(body_len, body_rad, wire_diam, pitch, turns) {
-    w_rad = wire_diam / 2;
+    // Generate helix path using BOSL2
+    helix_path = helix(h=body_len, r=body_rad, turns=turns);
 
-    // Helical coil using parametric approach
-    for (i = [0 : $fn]) {
-        angle = i * 360 * turns / $fn;
-        z = i * body_len / $fn;
-        x = body_rad * cos(angle);
-        y = body_rad * sin(angle);
-
-        if (i < $fn) {
-            angle_next = (i + 1) * 360 * turns / $fn;
-            z_next = (i + 1) * body_len / $fn;
-            x_next = body_rad * cos(angle_next);
-            y_next = body_rad * sin(angle_next);
-
-            hull() {
-                translate([x, y, z])
-                    sphere(d = wire_diam, $fn = 12);
-                translate([x_next, y_next, z_next])
-                    sphere(d = wire_diam, $fn = 12);
-            }
-        }
-    }
+    // Sweep a circular cross-section along the helix path
+    path_sweep(circle(d=wire_diam), helix_path);
 }
 
 // Layer C: Top hook (extends upward in +Z, in YZ plane)
@@ -80,7 +65,7 @@ module layer_c(hook_len, hook_rad, wire_diam) {
 }
 
 // Assembly
-$fn = 180;  // Smooth curves for the helix (increased for smoother coil)
+$fn = 32;  // Smooth curves for the helix (increased for smoother coil)
 
 color("silver") {
     // Layer A: Bottom hook (at origin, extends downward)
