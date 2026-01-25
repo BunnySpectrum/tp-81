@@ -138,54 +138,56 @@ def convert_scad_to_obj(scad_path: Path | str, obj_path: Path | str) -> bool:
         threemf_path.unlink(missing_ok=True)
 
 
-def convert_folder(input_dir: Path | str, output_dir: Path | str) -> int:
+def build_conversion_queue(
+    input_path: Path, output_path: Path
+) -> list[tuple[Path, Path]]:
     """
-    Convert all SCAD files in a folder to OBJ format.
+    Build a queue of (scad_file, obj_file) pairs to convert.
 
     Args:
-        input_dir: Folder containing .scad files
-        output_dir: Folder for .obj output
+        input_path: Input .scad file or folder containing .scad files
+        output_path: Output .obj file or folder for .obj files
 
     Returns:
-        Number of files converted
+        List of (source, destination) path tuples
     """
-    input_path = Path(input_dir)
-    output_path = Path(output_dir)
+    queue = []
 
-    if not input_path.exists():
-        print(f"Error: Input directory '{input_path}' does not exist")
-        return 0
+    if input_path.is_dir():
+        scad_files = sorted(input_path.glob("*.scad"))
+        for scad_file in scad_files:
+            obj_file = output_path / f"{scad_file.stem}.obj"
+            queue.append((scad_file, obj_file))
+    elif input_path.is_file():
+        # If output is a directory, create file with same name
+        if output_path.is_dir() or str(output_path).endswith('/'):
+            obj_file = output_path / f"{input_path.stem}.obj"
+        else:
+            obj_file = output_path
+        queue.append((input_path, obj_file))
 
-    output_path.mkdir(parents=True, exist_ok=True)
-
-    scad_files = list(input_path.glob("*.scad"))
-    if not scad_files:
-        print(f"No .scad files found in '{input_path}'")
-        return 0
-
-    print(f"Converting {len(scad_files)} SCAD file(s) to OBJ...")
-
-    count = 0
-    for scad_file in sorted(scad_files):
-        obj_file = output_path / f"{scad_file.stem}.obj"
-        print(f"  {scad_file.name} -> {obj_file.name}")
-
-        if convert_scad_to_obj(scad_file, obj_file):
-            count += 1
-
-    return count
+    return queue
 
 
-def save_conversion_results() -> Path | None:
-    """Save all conversion results to a timestamped JSON file."""
+def save_conversion_results(name: str | None = None) -> Path | None:
+    """
+    Save all conversion results to a JSON file.
+
+    Args:
+        name: Base name for the JSON file. If None, uses timestamp.
+    """
     if not _conversion_results:
         return None
 
     tmp_dir = Path("./tmp")
     tmp_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    json_path = tmp_dir / f"conversion_{timestamp}.json"
+    if name:
+        json_path = tmp_dir / f"{name}.json"
+    else:
+        raise Exception('XXX')
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        json_path = tmp_dir / f"conversion_{timestamp}.json"
 
     data = [result.to_dict() for result in _conversion_results]
 
@@ -214,34 +216,44 @@ def main():
     input_path = Path(args.input)
     output_path = Path(args.output)
 
-    if input_path.is_dir():
-        # Convert all files in folder
-        count = convert_folder(input_path, output_path)
-        print(f"Converted {count} file(s)")
-        save_conversion_results()
-    elif input_path.is_file():
-        # Convert single file
-        if input_path.suffix.lower() != '.scad':
-            print(f"Warning: Input file does not have .scad extension")
-
-        # If output is a directory, create file with same name
-        if output_path.is_dir() or str(output_path).endswith('/'):
-            output_path.mkdir(parents=True, exist_ok=True)
-            output_file = output_path / f"{input_path.stem}.obj"
-        else:
-            # Ensure parent directory exists
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            output_file = output_path
-
-        print(f"Converting: {input_path} -> {output_file}")
-        if convert_scad_to_obj(input_path, output_file):
-            print("Done")
-            save_conversion_results()
-        else:
-            save_conversion_results()
-            sys.exit(1)
-    else:
+    # Validate input exists
+    if not input_path.exists():
         print(f"Error: '{args.input}' not found")
+        sys.exit(1)
+
+    # Warn if single file doesn't have .scad extension
+    if input_path.is_file() and input_path.suffix.lower() != '.scad':
+        print(f"Warning: Input file does not have .scad extension")
+
+    # Ensure output directory exists
+    if input_path.is_dir() or output_path.suffix == '' or str(output_path).endswith('/'):
+        output_path.mkdir(parents=True, exist_ok=True)
+    else:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Build queue of files to convert
+    queue = build_conversion_queue(input_path, output_path)
+
+    if not queue:
+        print(f"No .scad files found in '{input_path}'")
+        sys.exit(1)
+
+    print(f"Converting {len(queue)} SCAD file(s) to OBJ...")
+
+    # Process queue
+    success_count = 0
+    for scad_file, obj_file in queue:
+        print(f"  {scad_file.name} -> {obj_file.name}")
+        if convert_scad_to_obj(scad_file, obj_file):
+            success_count += 1
+
+    print(f"Converted {success_count}/{len(queue)} file(s)")
+
+    # Save results - use input stem for single file, None for batch
+    result_name = input_path.stem if len(queue) == 1 else None
+    save_conversion_results(result_name)
+
+    if success_count < len(queue):
         sys.exit(1)
 
 
