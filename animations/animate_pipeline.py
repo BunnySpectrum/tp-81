@@ -28,7 +28,7 @@ CONFIG = {
         # "base.scad",
         # "gear-compound.scad",
     ],
-    "obj_output_dir": "obj_export",
+    "obj_output_dir": "renders",
     "blend_output": "animation.blend",
     "render_output": "renders/frame_",
     "fps": 24,

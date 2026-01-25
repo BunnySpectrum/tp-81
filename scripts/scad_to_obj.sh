@@ -19,7 +19,7 @@
 
 set -e
 
-INPUT_DIR="${1:-.}"
+INPUT_DIR="${1:-./models}"
 OUTPUT_DIR="${2:-./renders}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
