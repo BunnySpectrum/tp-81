@@ -15,6 +15,9 @@ import sys
 import argparse
 from pathlib import Path
 
+# Add script directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent))
+
 try:
     import bpy
     IN_BLENDER = True
@@ -23,6 +26,8 @@ except ImportError:
     print("Error: This script must be run from within Blender")
     print("Usage: blender --python load_models.py")
     sys.exit(1)
+
+import blender_utils
 
 
 def parse_args():
@@ -61,45 +66,7 @@ def parse_args():
     return parser.parse_args(args)
 
 
-def clear_scene():
-    """Remove all objects from the scene."""
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete()
-
-
-def get_object_dimensions(obj):
-    """Get the bounding box dimensions of an object."""
-    return obj.dimensions.x, obj.dimensions.y, obj.dimensions.z
-
-
-def import_obj(filepath: str, name: str = None):
-    """
-    Import an OBJ file and return the imported object(s).
-
-    If a .mtl file exists alongside the .obj, materials/colors will be imported.
-    """
-    # Track objects before import
-    before = set(bpy.data.objects)
-
-    # Import OBJ (Blender 4.0+ uses wm.obj_import)
-    bpy.ops.wm.obj_import(filepath=filepath)
-
-    # Find newly imported objects
-    after = set(bpy.data.objects)
-    new_objects = list(after - before)
-
-    # Rename if requested
-    if name and new_objects:
-        if len(new_objects) == 1:
-            new_objects[0].name = name
-        else:
-            for i, obj in enumerate(new_objects):
-                obj.name = f"{name}_{i}"
-
-    return new_objects
-
-
-def load_all_models(input_dir: str, spacing: float = 0):
+def load_all_models(input_dir: Path | str, spacing: float = 0):
     """
     Load all OBJ files from a directory and arrange them in a row.
 
@@ -110,13 +77,13 @@ def load_all_models(input_dir: str, spacing: float = 0):
     Returns:
         List of imported objects
     """
-    input_path = Path(input_dir)
+    input_dir = Path(input_dir)
 
-    if not input_path.exists():
+    if not input_dir.exists():
         print(f"Error: Directory '{input_dir}' does not exist")
         return []
 
-    obj_files = sorted(input_path.glob("*.obj"))
+    obj_files = sorted(input_dir.glob("*.obj"))
 
     if not obj_files:
         print(f"No .obj files found in '{input_dir}'")
@@ -135,7 +102,7 @@ def load_all_models(input_dir: str, spacing: float = 0):
         print(f"  Importing: {obj_file.name}" + (" (with materials)" if has_materials else ""))
 
         # Import the model
-        objects = import_obj(str(obj_file), name=obj_file.stem)
+        objects = blender_utils.import_obj(obj_file, name=obj_file.stem)
 
         if not objects:
             continue
@@ -147,7 +114,7 @@ def load_all_models(input_dir: str, spacing: float = 0):
             obj.location.x += current_x
 
             # Track dimensions for spacing
-            dims = get_object_dimensions(obj)
+            dims = blender_utils.get_object_dimensions(obj)
             max_width = max(max_width, dims[0])
 
         all_objects.extend(objects)
@@ -162,39 +129,6 @@ def load_all_models(input_dir: str, spacing: float = 0):
     return all_objects
 
 
-def add_camera_and_light(objects):
-    """Add a camera and light that frames all objects."""
-    import math
-
-    if not objects:
-        return
-
-    # Calculate bounding box of all objects
-    min_x = min(obj.location.x - obj.dimensions.x / 2 for obj in objects)
-    max_x = max(obj.location.x + obj.dimensions.x / 2 for obj in objects)
-    max_z = max(obj.dimensions.z for obj in objects)
-
-    center_x = (min_x + max_x) / 2
-    scene_width = max_x - min_x
-
-    # Position camera to see all objects
-    distance = max(scene_width, max_z) * 1.5
-    bpy.ops.object.camera_add(
-        location=(center_x, -distance, distance * 0.6)
-    )
-    camera = bpy.context.object
-    camera.rotation_euler = (math.radians(60), 0, 0)
-    bpy.context.scene.camera = camera
-
-    # Add sun light
-    bpy.ops.object.light_add(
-        type='SUN',
-        location=(center_x, -distance / 2, distance)
-    )
-    light = bpy.context.object
-    light.data.energy = 2.0
-
-
 def main():
     args = parse_args()
 
@@ -204,7 +138,7 @@ def main():
 
     if args.clear_scene:
         print("Clearing scene...")
-        clear_scene()
+        blender_utils.clear_scene()
 
     # Load models
     objects = load_all_models(args.input_dir, args.spacing)
@@ -212,13 +146,12 @@ def main():
     if objects:
         print(f"\nImported {len(objects)} object(s)")
 
-        # Add camera and lighting
-        add_camera_and_light(objects)
+        # Add camera and lighting (yaw=0 for front view)
+        blender_utils.add_camera_and_light(objects, yaw=0)
 
         # Save if output specified
         if args.output:
-            bpy.ops.wm.save_as_mainfile(filepath=args.output)
-            print(f"Saved: {args.output}")
+            blender_utils.save_blend_file(args.output)
 
         print("\nDone!")
     else:

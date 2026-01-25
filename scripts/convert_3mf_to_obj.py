@@ -21,7 +21,7 @@ except ImportError:
     sys.exit(1)
 
 
-def convert_3mf_to_obj(input_path: str, output_path: str) -> bool:
+def convert_3mf_to_obj(input_path: Path | str, output_path: Path | str) -> bool:
     """
     Convert a 3MF file to OBJ format.
 
@@ -32,6 +32,8 @@ def convert_3mf_to_obj(input_path: str, output_path: str) -> bool:
     Returns:
         True if successful, False otherwise
     """
+    input_path = Path(input_path)
+    output_path = Path(output_path)
     try:
         # Load the 3MF file
         mesh = trimesh.load(input_path, force='mesh')
@@ -45,7 +47,7 @@ def convert_3mf_to_obj(input_path: str, output_path: str) -> bool:
         return False
 
 
-def convert_folder(input_dir: str, output_dir: str) -> int:
+def convert_folder(input_dir: Path | str, output_dir: Path | str) -> int:
     """
     Convert all 3MF files in a folder to OBJ format.
 
@@ -77,7 +79,7 @@ def convert_folder(input_dir: str, output_dir: str) -> int:
         obj_file = output_path / f"{threemf_file.stem}.obj"
         print(f"  {threemf_file.name} -> {obj_file.name}")
 
-        if convert_3mf_to_obj(str(threemf_file), str(obj_file)):
+        if convert_3mf_to_obj(threemf_file, obj_file):
             count += 1
 
     return count
@@ -103,7 +105,7 @@ def main():
 
     if input_path.is_dir():
         # Convert all files in folder
-        count = convert_folder(args.input, args.output)
+        count = convert_folder(input_path, output_path)
         print(f"Converted {count} file(s)")
     elif input_path.is_file():
         # Convert single file
@@ -118,7 +120,7 @@ def main():
             output_file = output_path
 
         print(f"Converting: {input_path} -> {output_file}")
-        if convert_3mf_to_obj(args.input, str(output_file)):
+        if convert_3mf_to_obj(input_path, output_file):
             print("Done")
         else:
             sys.exit(1)

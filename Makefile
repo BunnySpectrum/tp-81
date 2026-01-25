@@ -6,9 +6,11 @@
 #   make clean  - Remove all generated files
 #   make list   - List all .scad files and their status
 #
-# The conversion is a two-step process:
+# The conversion is a two-step process (handled by scad_to_obj.py):
 #   1. OpenSCAD exports to 3MF (preserves colors)
 #   2. trimesh converts 3MF to OBJ (with MTL for materials)
+#
+# OpenSCAD output is logged to tmp/openscad.log for debugging.
 
 # Directories
 MODELS_DIR := models
@@ -25,14 +27,11 @@ TMP_DIR := tmp
 # Default target
 all: $(OBJ_FILES)
 
-# Pattern rule: .scad -> .obj (via intermediate .3mf)
+# Pattern rule: .scad -> .obj (via intermediate .3mf, handled by scad_to_obj.py)
+# OpenSCAD output is logged to tmp/openscad.log
 $(RENDERS_DIR)/%.obj: $(MODELS_DIR)/%.scad | $(RENDERS_DIR) $(TMP_DIR)
 	@echo "Converting: $<"
-	@echo "  Step 1: SCAD -> 3MF"
-	@openscad -o $(TMP_DIR)/$*.3mf $<
-	@echo "  Step 2: 3MF -> OBJ"
-	@python3 $(SCRIPTS_DIR)/convert_3mf_to_obj.py $(TMP_DIR)/$*.3mf $@
-	@rm -f $(TMP_DIR)/$*.3mf
+	@python3 $(SCRIPTS_DIR)/scad_to_obj.py $< $@
 
 # Create output directories
 $(RENDERS_DIR):

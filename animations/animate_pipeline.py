@@ -21,101 +21,27 @@ import sys
 import os
 from pathlib import Path
 
+# Add script directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent))
+
+try:
+    import blender_utils
+except ImportError:
+    pass  # Will be available when running in Blender
+
 # Configuration - modify these for your project
 CONFIG = {
-    "scad_files": [
-        # Add your SCAD files here
-        # "base.scad",
-        # "gear-compound.scad",
-    ],
     "obj_output_dir": "renders",
-    "blend_output": "animation.blend",
+    "blend_output": "outputs/animation.blend",
     "render_output": "renders/frame_",
     "fps": 24,
     "duration_seconds": 2,
 }
 
 
-def scad_to_obj(scad_file: str, obj_file: str, variables: dict = None) -> bool:
-    """Convert OpenSCAD file to OBJ using command line.
-
-    This also generates a .mtl file with materials/colors if the SCAD uses colors.
-    """
-    cmd = ["openscad", "-o", obj_file]
-    if variables:
-        for key, value in variables.items():
-            cmd.extend(["-D", f"{key}={value}"])
-    cmd.append(scad_file)
-
-    try:
-        result = subprocess.run(cmd, check=True, capture_output=True, text=True)
-        print(f"  Converted: {scad_file} → {obj_file}")
-        return True
-    except subprocess.CalledProcessError as e:
-        print(f"  Error converting {scad_file}: {e.stderr}")
-        return False
-    except FileNotFoundError:
-        print("  Error: OpenSCAD not found. Install with: brew install openscad")
-        return False
-
-
-def export_all_scad_files(scad_files: list, output_dir: str) -> list:
-    """Export all SCAD files to OBJ (with accompanying MTL files for colors)."""
-    output_path = Path(output_dir)
-    output_path.mkdir(exist_ok=True)
-
-    obj_files = []
-    print("Exporting SCAD files to OBJ...")
-
-    for scad_file in scad_files:
-        scad_path = Path(scad_file)
-        obj_file = output_path / f"{scad_path.stem}.obj"
-        if scad_to_obj(scad_file, str(obj_file)):
-            obj_files.append(str(obj_file))
-
-    return obj_files
-
-
 # ============================================================================
 # Blender-specific code (only runs inside Blender)
 # ============================================================================
-
-def setup_blender_scene():
-    """Initialize Blender scene."""
-    import bpy
-
-    # Clear default objects
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete()
-
-    # Set up timeline
-    fps = CONFIG["fps"]
-    duration = CONFIG["duration_seconds"]
-    total_frames = fps * duration
-
-    bpy.context.scene.render.fps = fps
-    bpy.context.scene.frame_start = 1
-    bpy.context.scene.frame_end = total_frames
-
-    return total_frames
-
-
-def import_obj(filepath: str, name: str = None, location: tuple = (0, 0, 0)):
-    """Import an OBJ file into Blender.
-
-    If a .mtl file exists alongside the .obj, materials/colors will be imported.
-    """
-    import bpy
-
-    bpy.ops.wm.obj_import(filepath=filepath)
-    obj = bpy.context.active_object
-
-    if name:
-        obj.name = name
-
-    obj.location = location
-    return obj
-
 
 def animate_back_and_forth(obj, axis: str = 'X', distance: float = 10.0, total_frames: int = 48):
     """
@@ -192,35 +118,12 @@ def animate_rotation(obj, axis: str = 'Z', degrees: float = 360.0, total_frames:
                     keyframe.interpolation = 'LINEAR'
 
 
-def add_camera_and_light():
-    """Add a basic camera and light to the scene."""
-    import bpy
-    import math
-
-    # Add camera
-    bpy.ops.object.camera_add(location=(20, -20, 15))
-    camera = bpy.context.object
-    camera.rotation_euler = (math.radians(60), 0, math.radians(45))
-    bpy.context.scene.camera = camera
-
-    # Add sun light
-    bpy.ops.object.light_add(type='SUN', location=(10, -10, 20))
-    light = bpy.context.object
-    light.data.energy = 2.0
-
-
-def save_blend_file(filepath: str):
-    """Save the Blender file."""
-    import bpy
-    bpy.ops.wm.save_as_mainfile(filepath=filepath)
-    print(f"Saved: {filepath}")
-
-
-def render_animation(output_path: str, format: str = 'PNG'):
+def render_animation(output_path: Path | str, format: str = 'PNG'):
     """Render the animation to image sequence or video."""
     import bpy
 
-    bpy.context.scene.render.filepath = output_path
+    output_path = Path(output_path)
+    bpy.context.scene.render.filepath = str(output_path)
 
     if format == 'PNG':
         bpy.context.scene.render.image_settings.file_format = 'PNG'
@@ -246,7 +149,10 @@ def run_in_blender():
     print("="*50 + "\n")
 
     # Setup scene
-    total_frames = setup_blender_scene()
+    total_frames = blender_utils.setup_blender_scene(
+        fps=CONFIG["fps"],
+        duration_seconds=CONFIG["duration_seconds"]
+    )
     print(f"Scene configured: {CONFIG['fps']} fps, {total_frames} frames")
 
     # Get OBJ files from export directory
@@ -264,24 +170,25 @@ def run_in_blender():
         # Import and animate each OBJ
         print(f"Importing {len(obj_files)} OBJ file(s)...")
         for i, obj_file in enumerate(obj_files):
-            imported_obj = import_obj(
-                str(obj_file),
+            imported_objs = blender_utils.import_obj(
+                obj_file,
                 name=obj_file.stem,
                 location=(i * 15, 0, 0)  # Space them out
             )
             print(f"  Imported: {obj_file.name}")
 
             # Example animation: first part moves, others rotate
-            if i == 0:
-                animate_back_and_forth(imported_obj, axis='X', distance=10, total_frames=total_frames)
-            else:
-                animate_rotation(imported_obj, axis='Z', degrees=360, total_frames=total_frames)
+            for obj in imported_objs:
+                if i == 0:
+                    animate_back_and_forth(obj, axis='X', distance=10, total_frames=total_frames)
+                else:
+                    animate_rotation(obj, axis='Z', degrees=360, total_frames=total_frames)
 
     # Add camera and lighting
-    add_camera_and_light()
+    blender_utils.add_camera_and_light()
 
     # Save the blend file
-    save_blend_file(CONFIG["blend_output"])
+    blender_utils.save_blend_file(CONFIG["blend_output"])
 
     print("\nDone! Open the .blend file in Blender to preview.")
     print("Or render with: blender -b animation.blend -a")
