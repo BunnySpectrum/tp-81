@@ -2,6 +2,9 @@
 // Quantity: 2
 // Color silver
 
+include <../libraries/BOSL2/std.scad>
+include <../libraries/BOSL2/screws.scad>
+
 epsilon = 0.001;
 
 // Layer A - Screw Head
@@ -34,22 +37,8 @@ module layer_a(diameter, height, phillips_width, phillips_length, phillips_depth
 }
 
 module layer_b(diameter, height, thread_pitch, thread_outer_diameter) {
-    thread_depth = (thread_outer_diameter - diameter) / 2;
-    turns = height / thread_pitch;
-
-    translate([0, 0, -height]) {
-        // Core shaft
-        cylinder(h = height, d = diameter, center = false, $fn = 32);
-
-        // Helical thread
-        linear_extrude(height = height, twist = -turns * 360, convexity = 10, $fn = 32)
-            translate([diameter / 2, 0, 0])
-                polygon(points = [
-                    [0, -thread_pitch / 4],
-                    [thread_depth, 0],
-                    [0, thread_pitch / 4]
-                ]);
-    }
+    // anchor=TOP places the top of the rod at the origin, extending downward
+    threaded_rod(d = thread_outer_diameter, l = height, pitch = thread_pitch, anchor=TOP, $fn = 32);
 }
 
 // Assembly
