@@ -13,6 +13,7 @@ Usage:
     python scripts/scad_to_obj.py models/ renders/
 """
 
+import json
 import sys
 import argparse
 import subprocess
@@ -22,6 +23,10 @@ from datetime import datetime
 
 # Import the 3MF to OBJ converter from sibling module
 from convert_3mf_to_obj import convert_3mf_to_obj
+from conversion_utils import ConversionResult, ConversionResultEncoder, parse_openscad_output
+
+# Global list to collect conversion results
+_conversion_results: list[ConversionResult] = []
 
 
 def get_log_path() -> Path:
@@ -51,7 +56,7 @@ def log_openscad_output(scad_file: Path | str, stdout: str, stderr: str) -> None
         f.write("\n")
 
 
-def convert_scad_to_3mf(scad_path: Path | str, threemf_path: Path | str) -> bool:
+def convert_scad_to_3mf(scad_path: Path | str, threemf_path: Path | str) -> tuple[bool, str]:
     """
     Convert a SCAD file to 3MF format using OpenSCAD CLI.
 
@@ -60,7 +65,7 @@ def convert_scad_to_3mf(scad_path: Path | str, threemf_path: Path | str) -> bool
         threemf_path: Path to output .3mf file
 
     Returns:
-        True if successful, False otherwise
+        Tuple of (success, openscad_output)
     """
     scad_path = Path(scad_path)
     threemf_path = Path(threemf_path)
@@ -71,20 +76,23 @@ def convert_scad_to_3mf(scad_path: Path | str, threemf_path: Path | str) -> bool
             text=True
         )
 
+        # Combine stdout and stderr for parsing
+        output = result.stdout + result.stderr
+
         # Log the output regardless of success/failure
         log_openscad_output(scad_path, result.stdout, result.stderr)
 
         if result.returncode != 0:
             print(f"  OpenSCAD error (see tmp/openscad.log for details)")
-            return False
+            return False, output
 
-        return True
+        return True, output
     except FileNotFoundError:
         print("Error: OpenSCAD not found. Please install OpenSCAD and ensure it's in PATH.")
-        return False
+        return False, ""
     except Exception as e:
         print(f"  Error running OpenSCAD: {e}")
-        return False
+        return False, ""
 
 
 def convert_scad_to_obj(scad_path: Path | str, obj_path: Path | str) -> bool:
@@ -107,13 +115,23 @@ def convert_scad_to_obj(scad_path: Path | str, obj_path: Path | str) -> bool:
 
     try:
         # Step 1: SCAD -> 3MF
-        if not convert_scad_to_3mf(scad_path, threemf_path):
+        scad_success, openscad_output = convert_scad_to_3mf(scad_path, threemf_path)
+
+        if not scad_success:
+            # Record failed conversion
+            result = parse_openscad_output(scad_path, openscad_output, success=False)
+            _conversion_results.append(result)
             return False
 
         # Step 2: 3MF -> OBJ
         if not convert_3mf_to_obj(threemf_path, obj_path):
+            result = parse_openscad_output(scad_path, openscad_output, success=False)
+            _conversion_results.append(result)
             return False
 
+        # Record successful conversion
+        result = parse_openscad_output(scad_path, openscad_output, success=True)
+        _conversion_results.append(result)
         return True
     finally:
         # Clean up temp file
@@ -158,6 +176,26 @@ def convert_folder(input_dir: Path | str, output_dir: Path | str) -> int:
     return count
 
 
+def save_conversion_results() -> Path | None:
+    """Save all conversion results to a timestamped JSON file."""
+    if not _conversion_results:
+        return None
+
+    tmp_dir = Path("./tmp")
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    json_path = tmp_dir / f"conversion_{timestamp}.json"
+
+    data = [result.to_dict() for result in _conversion_results]
+
+    with json_path.open("w") as f:
+        json.dump(data, f, indent=2, cls=ConversionResultEncoder)
+
+    print(f"Conversion results saved to: {json_path}")
+    return json_path
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Convert OpenSCAD files to OBJ format (via 3MF, preserving colors)"
@@ -180,6 +218,7 @@ def main():
         # Convert all files in folder
         count = convert_folder(input_path, output_path)
         print(f"Converted {count} file(s)")
+        save_conversion_results()
     elif input_path.is_file():
         # Convert single file
         if input_path.suffix.lower() != '.scad':
@@ -197,7 +236,9 @@ def main():
         print(f"Converting: {input_path} -> {output_file}")
         if convert_scad_to_obj(input_path, output_file):
             print("Done")
+            save_conversion_results()
         else:
+            save_conversion_results()
             sys.exit(1)
     else:
         print(f"Error: '{args.input}' not found")
