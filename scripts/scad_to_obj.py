@@ -95,6 +95,14 @@ def convert_scad_to_3mf(scad_path: Path | str, threemf_path: Path | str) -> tupl
         return False, ""
 
 
+def print_conversion_warnings(result: ConversionResult) -> None:
+    """Print warnings if the conversion has issues."""
+    if not result.is_simple:
+        print(f"    ! Not a valid 2-manifold (is_simple=no)")
+    for warning in result.warnings:
+        print(f"    ! {warning}")
+
+
 def convert_scad_to_obj(scad_path: Path | str, obj_path: Path | str) -> bool:
     """
     Convert a SCAD file to OBJ format via 3MF intermediate.
@@ -116,22 +124,23 @@ def convert_scad_to_obj(scad_path: Path | str, obj_path: Path | str) -> bool:
     try:
         # Step 1: SCAD -> 3MF
         scad_success, openscad_output = convert_scad_to_3mf(scad_path, threemf_path)
+        result = parse_openscad_output(scad_path, openscad_output, success=scad_success)
 
         if not scad_success:
-            # Record failed conversion
-            result = parse_openscad_output(scad_path, openscad_output, success=False)
             _conversion_results.append(result)
+            print_conversion_warnings(result)
             return False
 
         # Step 2: 3MF -> OBJ
         if not convert_3mf_to_obj(threemf_path, obj_path):
-            result = parse_openscad_output(scad_path, openscad_output, success=False)
+            result.success = False
             _conversion_results.append(result)
+            print_conversion_warnings(result)
             return False
 
         # Record successful conversion
-        result = parse_openscad_output(scad_path, openscad_output, success=True)
         _conversion_results.append(result)
+        print_conversion_warnings(result)
         return True
     finally:
         # Clean up temp file
