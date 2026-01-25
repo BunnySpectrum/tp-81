@@ -3,6 +3,8 @@
 // Color: brass yellow
 // Source: User specification
 
+include <../libraries/BOSL2/std.scad>
+include <../libraries/BOSL2/threading.scad>
 
 epsilon = 0.001;
 
@@ -20,8 +22,8 @@ layer_b_height = 6.0;
 layer_c_diameter = 4.45;
 layer_c_height = 30.0;
 layer_c_helix_twist_rate = 70;  // degrees per unit height
-layer_c_helix_cut_width = 2;   // width of the helical groove
-layer_c_helix_cut_depth = 0.2;   // depth of cut into cylinder
+layer_c_helix_cut_width = 1;   // width of the helical groove
+layer_c_helix_cut_depth = 1;   // depth of cut into cylinder
 layer_c_helix_start = 1.8;     // helix starts this far from bottom
 layer_c_helix_end = 2.45;      // helix ends this far from top
 
@@ -75,22 +77,36 @@ module layer_c(diameter, height, twist_rate, cut_width, cut_depth, helix_start, 
     radius = diameter / 2;
     helix_height = height - helix_start - helix_end;
     total_twist = twist_rate * helix_height;  // total rotation in degrees
+    turns = total_twist / 360;  // number of complete turns
 
     difference() {
         translate([0, 0, epsilon])
         cylinder(h = height-2*epsilon, d = diameter);
 
-        // Helical cut using linear_extrude with twist
-        translate([0, 0, helix_start])
-            linear_extrude(height = helix_height, twist = total_twist, slices = 100)
-                translate([radius - cut_depth/2, 0, 0])
-                    square([cut_depth + epsilon, cut_width], center = true);
+        // First helical cut using BOSL2 helix() and path_sweep()
+        translate([0, 0, helix_start]) {
+            // Generate helix path - right-handed (positive turns)
+            helix_path = helix(l=helix_height, turns=turns-2, r=radius);
 
-        // Second helical cut, opposite direction
-        translate([0, 0, helix_start])
-            linear_extrude(height = helix_height, twist = -total_twist, slices = 100)
-                translate([radius - cut_depth/2, 0, 0])
-                    square([cut_depth + epsilon, cut_width], center = true);
+            // Create rectangular cross-section for the groove
+            // rect([radial_depth, width_along_helix])
+            groove_profile = rect([cut_depth + epsilon, cut_width]);
+
+            // Sweep with method="natural" for consistent orientation on helices
+            path_sweep(groove_profile, helix_path, method="natural", closed=false);
+        }
+
+        // Second helical cut, opposite direction (left-handed = negative turns)
+        translate([0, 0, helix_start]) {
+            // Generate helix path - left-handed (negative turns)
+            helix_path_left = helix(l=helix_height, turns=-turns-2, r=radius);
+
+            // Create rectangular cross-section for the groove
+            groove_profile = rect([cut_depth + epsilon, cut_width]);
+
+            // Sweep with method="natural" for consistent orientation on helices
+            path_sweep(groove_profile, helix_path_left, method="natural", closed=false);
+        }
     }
 }
 
