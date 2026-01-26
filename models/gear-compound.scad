@@ -3,9 +3,9 @@
 // Color: White
 // Source: User specification
 
-use <../libraries/bun-gear.scad>
+use <../libs/bun-gear.scad>
 
-epsilon = 0.001;
+epsilon = 0.01;
 $fn = 32;
 
 // Layer A - Large base gear

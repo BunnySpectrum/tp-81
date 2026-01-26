@@ -3,7 +3,7 @@
 // Color: silver
 
 
-epsilon = 0.001;
+epsilon = 0.01;
 $fn = 32;
 
 // Layer A: Main ring body with gap

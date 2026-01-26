@@ -3,10 +3,10 @@
 // Color: Translucent clear
 // Source: User specification
 
-include <bun-gear.scad>;
+include <../libs/bun-gear.scad>;
 
 $fn = 128;
-epsilon = 0.001;
+epsilon = 0.01;
 
 // Layer A parameters (larger base gear)
 layer_a_outer_diameter = 6.6;

@@ -3,9 +3,9 @@
 // Color: Dark brown
 // Source: User specification
 
-include <bun-gear.scad>;
+include <../libs/bun-gear.scad>;
 
-epsilon = 0.001;
+epsilon = 0.01;
 $fn = 128;
 
 // Layer A: Large gear with annular ring cutout

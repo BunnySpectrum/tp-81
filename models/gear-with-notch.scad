@@ -3,9 +3,9 @@
 // Color: White
 // Source: User specification
 
-include <bun-gear.scad>;
+include <../libs/bun-gear.scad>;
 
-epsilon = 0.001;
+epsilon = 0.01;
 $fn = 32;
 
 // Layer A - Gear

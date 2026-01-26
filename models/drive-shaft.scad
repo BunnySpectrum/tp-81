@@ -3,10 +3,10 @@
 // Color: brass yellow
 // Source: User specification
 
-include <../libraries/BOSL2/std.scad>
-include <../libraries/BOSL2/threading.scad>
+include <../libs/BOSL2/std.scad>
+include <../libs/BOSL2/threading.scad>
 
-epsilon = 0.001;
+epsilon = 0.01;
 
 $fn = 32;
 

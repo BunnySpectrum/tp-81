@@ -3,10 +3,10 @@
 // Color: Silver (metallic)
 // Source: User specification (Overall: 5.2mm, Body: 2.5mm, Diameter: 1.35mm)
 
-include <../libraries/BOSL2/std.scad>
-include <../libraries/BOSL2/skin.scad>
+include <../libs/BOSL2/std.scad>
+include <../libs/BOSL2/skin.scad>
 
-epsilon = 0.001;
+epsilon = 0.01;
 
 // Overall dimensions
 overall_length = 5.2;

@@ -2,10 +2,10 @@
 // Quantity: 2
 // Color silver
 
-include <../libraries/BOSL2/std.scad>
-include <../libraries/BOSL2/screws.scad>
+include <../libs/BOSL2/std.scad>
+include <../libs/BOSL2/screws.scad>
 
-epsilon = 0.001;
+epsilon = 0.01;
 
 // Layer A - Screw Head
 layer_a_diameter = 4.15;

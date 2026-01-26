@@ -4,7 +4,7 @@
 // Source: User specification
 
 
-epsilon = 0.001;
+epsilon = 0.01;
 
 $fn = 32;
 

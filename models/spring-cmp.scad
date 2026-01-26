@@ -3,10 +3,10 @@
 // Color: grey (metallic)
 // Source: User specification (Length: 4.7mm, Diameter: 1.4mm, Wire: 0.25mm)
 
-include <../libraries/BOSL2/std.scad>
-include <../libraries/BOSL2/skin.scad>
+include <../libs/BOSL2/std.scad>
+include <../libs/BOSL2/skin.scad>
 
-epsilon = 0.001;
+epsilon = 0.01;
 
 // Overall dimensions
 overall_length = 4.7;
