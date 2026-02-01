@@ -20,14 +20,13 @@ import subprocess
 import sys
 import os
 from pathlib import Path
+import bpy
 
 # Add script directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
+import blender_utils
+import keyframe
 
-try:
-    import blender_utils
-except ImportError:
-    pass  # Will be available when running in Blender
 
 # Configuration - modify these for your project
 CONFIG = {
@@ -42,8 +41,35 @@ CONFIG = {
 # ============================================================================
 # Blender-specific code (only runs inside Blender)
 # ============================================================================
+def animate_back_and_forth(obj,
+                           axis: str, 
+                           distance: float = 10.0, 
+                           total_frames: int = 48):
 
-def animate_back_and_forth(obj, axis: str = 'X', distance: float = 10.0, total_frames: int = 48):
+    part = keyframe._BlenderPart(obj)
+    axis = keyframe.BlenderAxis.from_string(axis)
+
+    # Frame 1: Start position
+    part.translate(x=0, y=0, z=0, frames=1)
+
+    # Middle frame: Moved position
+    part.translate_set(actions=[(axis, distance)], frames=total_frames // 2)
+
+    # End frame: Back to start
+    part.translate_set(actions=[(axis, -distance)], frames=total_frames)
+
+    # Smooth interpolation
+    # obj = part._object
+    if obj.animation_data and obj.animation_data.action:
+        action = obj.animation_data.action
+        # Blender 5.0+ uses action.curves, older versions use action.fcurves
+        fcurves = getattr(action, 'fcurves', None) or getattr(action, 'curves', None)
+        if fcurves:
+            for fcurve in fcurves:
+                for kf in fcurve.keyframe_points:
+                    kf.interpolation = 'BEZIER'
+
+def _old_animate_back_and_forth(obj, axis: str = 'X', distance: float = 10.0, total_frames: int = 48):
     """
     Animate an object moving back and forth along an axis.
 

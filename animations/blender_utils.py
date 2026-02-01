@@ -6,17 +6,12 @@ These functions require Blender's bpy module and must be run from within Blender
 """
 
 from pathlib import Path
-
-try:
-    import bpy
-    IN_BLENDER = True
-except ImportError:
-    IN_BLENDER = False
+import bpy
 
 
-def import_obj(filepath: Path | str, name: str = None, location: tuple = None) -> list:
+def import_obj(filepath: Path | str, name: str = None, location: tuple = None) -> list[bpy.types.Object]:
     """
-    Import an OBJ file and return all imported objects.
+    Import an OBJ file and return all imported objects. (_bpy_types.Object)
 
     Uses before/after tracking to reliably capture all objects imported from
     the file, even if the OBJ contains multiple meshes.
@@ -33,8 +28,6 @@ def import_obj(filepath: Path | str, name: str = None, location: tuple = None) -
     Returns:
         List of imported Blender objects (may be empty if import fails)
     """
-    if not IN_BLENDER:
-        raise RuntimeError("import_obj must be run from within Blender")
 
     filepath = Path(filepath)
 
