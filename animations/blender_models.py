@@ -3,7 +3,32 @@ from __future__ import annotations
 import bpy
 import dataclasses
 import enum
+import pathlib
+import blender_utils
 
+class BlenderFileSpec:
+    def __init__(self, obj_path: pathlib.Path):
+        self._obj_path = obj_path
+
+    def load(self) -> BlenderPart:
+        objs = blender_utils.import_obj(self._obj_path, name=self._obj_path.stem, location=(0,0,0))        
+        if len(objs) > 1:
+            raise ValueError(f'OBJ file yielded multiple objects: {self._obj_path}')
+        return BlenderPart(objs[0])
+
+
+def build_demo_cube() -> BlenderPart:
+    bpy.ops.mesh.primitive_cube_add(size=2, location=(0, 0, 0))
+    obj = bpy.context.object
+    obj.name = "DemoCube"
+    return BlenderPart(obj)
+
+class BlenderFactorySpec:
+    def __init__(self, factory: callable[[], BlenderPart]):
+        self._factory = factory
+
+    def load(self) -> BlenderPart:
+        return self._factory()        
 
 class BlenderAxis(enum.Enum):
     X = 0
@@ -42,9 +67,16 @@ class BlenderLocation:
         return (self.x, self.y, self.z)
 
 
-class _BlenderPart:
+class BlenderPart:
+    @classmethod
+    def from_file_spec(cls) -> 'BlenderPart':
+        pass
+
     def __init__(self, object: 'bpy.types.Object'):
         self._object = object
+
+    def location(self) -> BlenderLocation:
+        return BlenderLocation.from_object(self._object)
 
     def translate(self, x: float, y: float, z: float, frames: int):
         location = BlenderLocation.from_object(self._object)
@@ -60,23 +92,9 @@ class _BlenderPart:
             amounts[axis] += distance
 
         return self.translate(*[amounts[_] for _ in BlenderAxis], frames=frames)
-
-
-    def location(self) -> BlenderLocation:
-        return BlenderLocation.from_object(self._object)
-
-
-
-
-class Screw(_BlenderPart):
-    def __init__(self, object: 'bpy.types.Object', thread_pitch: float, right_handed: bool):
-        super().__init__(object)
-        self._thread_pitch = thread_pitch
-        self._right_handed = right_handed
-
-    def screw(self, distance: float):
+    
+    def screw(self, distance: float, thread_pitch_mm: float, right_handed: bool):
         pass
 
-    def unscrew(self, distance: float):
-        return self.screw(distance*-1)
+
 

@@ -44,39 +44,11 @@ class AnimationConfig:
     frames_per_second: int
     duration_seconds: int
 
-CONFIG = AnimationConfig(
-    object_directory = Path('renders'),
-    output_directory = Path('outputs/animation.blend'),
-    frames_per_second=24,
-    duration_seconds=2
-    )
 
 
 
 
 
-
-def parse_args():
-    """Parse command line arguments after '--'."""
-    try:
-        idx = sys.argv.index("--")
-        args = sys.argv[idx + 1:]
-    except ValueError:
-        args = []
-
-    parser = argparse.ArgumentParser(description="OpenSCAD to Blender animation pipeline")
-    parser.add_argument(
-        "--output", "-o",
-        default=CONFIG.output_directory,
-        help=f"Output .blend file (default: {CONFIG.output_directory})"
-    )
-    parser.add_argument(
-        "--input-dir", "-i",
-        default=CONFIG.object_directory,
-        help=f"Directory containing OBJ files (default: {CONFIG.object_directory})"
-    )
-
-    return parser.parse_args(args)
 
 
 # ============================================================================
@@ -87,7 +59,7 @@ def animate_back_and_forth(obj,
                            distance: float = 10.0, 
                            total_frames: int = 48):
 
-    part = blender_models._BlenderPart(obj)
+    part = blender_models.BlenderPart(obj)
     axis = blender_models.BlenderAxis.from_string(axis)
 
     # Frame 1: Start position
@@ -170,11 +142,9 @@ def render_animation(output_path: Path | str, format: str = 'PNG'):
 # Main execution
 # ============================================================================
 
-def run_in_blender():
+def run_in_blender(config: AnimationConfig):
     """Main function when running inside Blender."""
     import bpy
-
-    args = parse_args()
 
     print("\n" + "="*50)
     print("OpenSCAD → Blender Animation Pipeline")
@@ -182,79 +152,95 @@ def run_in_blender():
 
     # Setup scene
     total_frames = blender_utils.setup_blender_scene(
-        fps=CONFIG.frames_per_second,
-        duration_seconds=CONFIG.duration_seconds
+        fps=config.frames_per_second,
+        duration_seconds=config.duration_seconds
     )
-    print(f"Scene configured: {CONFIG.frames_per_second} fps, {total_frames} frames")
-
     # Get OBJ files from export directory
-    obj_dir = Path(args.input_dir)
+    obj_dir = Path(config.object_directory)
     obj_files = sorted(obj_dir.glob("*.obj")) if obj_dir.exists() else []
 
     if not obj_files:
         # Demo mode: create a simple cube if no OBJ files
         print("No OBJ files found. Creating demo cube...")
-        bpy.ops.mesh.primitive_cube_add(size=2, location=(0, 0, 0))
-        obj = bpy.context.object
-        obj.name = "DemoCube"
+        spec = blender_models.BlenderFactorySpec(blender_models.build_demo_cube)
+        obj = spec.load()._object
         animate_back_and_forth(obj, axis='X', distance=5, total_frames=total_frames)
     else:
         # Import and animate each OBJ
         print(f"Importing {len(obj_files)} OBJ file(s)...")
+        imported_objs = []
         for i, obj_file in enumerate(obj_files):
-            imported_objs = blender_utils.import_obj(
-                obj_file,
-                name=obj_file.stem,
-                location=(i * 15, 0, 0)  # Space them out
-            )
+            spec = blender_models.BlenderFileSpec(obj_file)
+            obj = spec.load()._object
+            obj.location = (i*15, 0, 0)
             print(f"  Imported: {obj_file.name}")
 
             # Example animation: first part moves, others rotate
-            for obj in imported_objs:
-                if i == 0:
-                    animate_back_and_forth(obj, axis='X', distance=10, total_frames=total_frames)
-                else:
-                    animate_rotation(obj, axis='Z', degrees=360, total_frames=total_frames)
+            if i == 0:
+                animate_back_and_forth(obj, axis='X', distance=10, total_frames=total_frames)
+            else:
+                animate_rotation(obj, axis='Z', degrees=360, total_frames=total_frames)
 
     # Add camera and lighting
     blender_utils.add_camera_and_light()
 
     # Save the blend file
-    blender_utils.save_blend_file(args.output)
+    blender_utils.save_blend_file(config.output_directory)
 
     print("\nDone! Open the .blend file in Blender to preview.")
     print("Or render with: blender -b animation.blend -a")
 
 
-def run_standalone():
-    raise NotImplementedError()
-    """Export SCAD files when running outside Blender."""
-    print("Running in standalone mode (exporting SCAD files)...")
 
-    # if CONFIG["scad_files"]:
-    #     obj_files = export_all_scad_files(
-    #         CONFIG["scad_files"],
-    #         CONFIG["obj_output_dir"]
-    #     )
-    #     print(f"\nExported {len(obj_files)} OBJ file(s)")
-    #     print("Note: .mtl files with materials/colors are generated alongside .obj files")
-    #     print("\nNext step: Run this script with Blender:")
-    #     print(f"  blender --python {__file__}")
-    # else:
-    #     print("No SCAD files configured in CONFIG['scad_files']")
-    #     print("Add your .scad files to the list and run again.")
+def parse_args(argv: list[str]) -> AnimationConfig:
+    """Parse command line arguments after '--'."""
+    try:
+        idx = argv.index("--")
+        args = argv[idx + 1:]
+    except ValueError:
+        args = []
+        
+    default = AnimationConfig(
+        object_directory = Path('renders'),
+        output_directory = Path('outputs/animation.blend'),
+        frames_per_second=24,
+        duration_seconds=2
+    )
+
+    parser = argparse.ArgumentParser(description="OpenSCAD to Blender animation pipeline")
+    parser.add_argument(
+        "--output", "-o",
+        default=default.output_directory,
+        help=f"Output .blend file (default: {default.output_directory})"
+    )
+    parser.add_argument(
+        "--input-dir", "-i",
+        default=default.object_directory,
+        help=f"Directory containing OBJ files (default: {default.object_directory})"
+    )
+    parser.add_argument(
+        "--fps",
+        default=default.frames_per_second,
+        help=f"Frames per second (default: {default.frames_per_second})"
+    )
+    parser.add_argument(
+        "--duration_s",
+        default=default.duration_seconds,
+        help=f"Duration in seconds (default: {default.duration_seconds})"
+    )
+    inputs = parser.parse_args(args)
+    
+    config = AnimationConfig(
+        object_directory = Path(inputs.input_dir),
+        output_directory = Path(inputs.output),
+        frames_per_second=inputs.fps,
+        duration_seconds=inputs.duration_s
+    )
+
+    return config
 
 
-# Detect if running inside Blender
-try:
-    import bpy
-    IN_BLENDER = True
-except ImportError:
-    IN_BLENDER = False
 
-
-if __name__ == "__main__" or IN_BLENDER:
-    if IN_BLENDER:
-        run_in_blender()
-    else:
-        run_standalone()
+if __name__ == "__main__":
+    config = parse_args(sys.argv)
+    run_in_blender(config)
