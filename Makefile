@@ -61,8 +61,17 @@ clean:
 distclean: clean
 	rm -rf $(RENDERS_DIR)
 
+# Lint and format Python code
+lint:
+	-ruff check --fix .
+	ruff format .
+
+# Check Python code without fixing
+check:
+	ruff check .
+
 # Phony targets
-.PHONY: all clean distclean list
+.PHONY: all clean distclean list lint check
 
 # Suppress built-in rules
 .SUFFIXES:

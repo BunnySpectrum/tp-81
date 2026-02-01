@@ -3,6 +3,7 @@ exclude = ["libs"]
 
 [lint]
 select = ["E", "F", "I"]
+ignore = ["F401"]
 
 [format]
 quote-style = "double"
