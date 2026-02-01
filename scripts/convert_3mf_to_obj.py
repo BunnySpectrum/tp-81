@@ -36,10 +36,10 @@ def convert_3mf_to_obj(input_path: Path | str, output_path: Path | str) -> bool:
     output_path = Path(output_path)
     try:
         # Load the 3MF file
-        mesh = trimesh.load(input_path, force='mesh')
+        mesh = trimesh.load(input_path, force="mesh")
 
         # Export to OBJ (this also creates the .mtl file)
-        mesh.export(output_path, file_type='obj')
+        mesh.export(output_path, file_type="obj")
 
         return True
     except Exception as e:
@@ -86,17 +86,9 @@ def convert_folder(input_dir: Path | str, output_dir: Path | str) -> int:
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Convert 3MF files to OBJ format"
-    )
-    parser.add_argument(
-        "input",
-        help="Input .3mf file or folder containing .3mf files"
-    )
-    parser.add_argument(
-        "output",
-        help="Output .obj file or folder for .obj files"
-    )
+    parser = argparse.ArgumentParser(description="Convert 3MF files to OBJ format")
+    parser.add_argument("input", help="Input .3mf file or folder containing .3mf files")
+    parser.add_argument("output", help="Output .obj file or folder for .obj files")
 
     args = parser.parse_args()
 
@@ -109,11 +101,11 @@ def main():
         print(f"Converted {count} file(s)")
     elif input_path.is_file():
         # Convert single file
-        if input_path.suffix.lower() != '.3mf':
+        if input_path.suffix.lower() != ".3mf":
             print(f"Warning: Input file does not have .3mf extension")
 
         # If output is a directory, create file with same name
-        if output_path.is_dir() or str(output_path).endswith('/'):
+        if output_path.is_dir() or str(output_path).endswith("/"):
             output_path.mkdir(parents=True, exist_ok=True)
             output_file = output_path / f"{input_path.stem}.obj"
         else:

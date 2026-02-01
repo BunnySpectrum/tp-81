@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 try:
     import bpy
+
     IN_BLENDER = True
 except ImportError:
     IN_BLENDER = False
@@ -41,9 +42,13 @@ CONFIG = {
     "blend_output": "outputs/screw_animation.blend",
     "fps": 24,
     "duration_seconds": 6,
-    "thread_pitch_mm": 0.65,    # mm per revolution (M3 coarse is 0.5mm)
-    "z_travel_mm": 5.0,        # total Z travel distance
-    "initial_rotation_deg": (0, 0, 0),  # (X, Y, Z) rotation in degrees applied after import
+    "thread_pitch_mm": 0.65,  # mm per revolution (M3 coarse is 0.5mm)
+    "z_travel_mm": 5.0,  # total Z travel distance
+    "initial_rotation_deg": (
+        0,
+        0,
+        0,
+    ),  # (X, Y, Z) rotation in degrees applied after import
 }
 
 
@@ -51,49 +56,52 @@ def parse_args():
     """Parse command line arguments after '--'."""
     try:
         idx = sys.argv.index("--")
-        args = sys.argv[idx + 1:]
+        args = sys.argv[idx + 1 :]
     except ValueError:
         args = []
 
-    parser = argparse.ArgumentParser(description="Animate screw with thread-based rotation")
-    parser.add_argument(
-        "--model", "-m",
-        default=CONFIG["model_path"],
-        help=f"Path to screw OBJ file (default: {CONFIG['model_path']})"
+    parser = argparse.ArgumentParser(
+        description="Animate screw with thread-based rotation"
     )
     parser.add_argument(
-        "--pitch", "-p",
+        "--model",
+        "-m",
+        default=CONFIG["model_path"],
+        help=f"Path to screw OBJ file (default: {CONFIG['model_path']})",
+    )
+    parser.add_argument(
+        "--pitch",
+        "-p",
         type=float,
         default=CONFIG["thread_pitch_mm"],
-        help=f"Thread pitch in mm (default: {CONFIG['thread_pitch_mm']})"
+        help=f"Thread pitch in mm (default: {CONFIG['thread_pitch_mm']})",
     )
     parser.add_argument(
-        "--travel", "-t",
+        "--travel",
+        "-t",
         type=float,
         default=CONFIG["z_travel_mm"],
-        help=f"Z travel distance in mm (default: {CONFIG['z_travel_mm']})"
+        help=f"Z travel distance in mm (default: {CONFIG['z_travel_mm']})",
     )
     parser.add_argument(
-        "--duration", "-d",
+        "--duration",
+        "-d",
         type=float,
         default=CONFIG["duration_seconds"],
-        help=f"Animation duration in seconds (default: {CONFIG['duration_seconds']})"
+        help=f"Animation duration in seconds (default: {CONFIG['duration_seconds']})",
     )
     parser.add_argument(
-        "--output", "-o",
+        "--output",
+        "-o",
         default=CONFIG["blend_output"],
-        help=f"Output .blend file (default: {CONFIG['blend_output']})"
+        help=f"Output .blend file (default: {CONFIG['blend_output']})",
     )
 
     return parser.parse_args(args)
 
 
 def animate_screw_threading(
-    obj,
-    z_travel: float,
-    thread_pitch: float,
-    total_frames: int,
-    direction: str = "ccw"
+    obj, z_travel: float, thread_pitch: float, total_frames: int, direction: str = "ccw"
 ):
     """
     Animate a screw moving up in Z while rotating based on thread pitch.
@@ -144,11 +152,11 @@ def animate_screw_threading(
     # Set linear interpolation for constant speed
     if obj.animation_data and obj.animation_data.action:
         action = obj.animation_data.action
-        fcurves = getattr(action, 'fcurves', None) or getattr(action, 'curves', None)
+        fcurves = getattr(action, "fcurves", None) or getattr(action, "curves", None)
         if fcurves:
             for fcurve in fcurves:
                 for keyframe in fcurve.keyframe_points:
-                    keyframe.interpolation = 'LINEAR'
+                    keyframe.interpolation = "LINEAR"
 
 
 def main():
@@ -160,10 +168,11 @@ def main():
 
     # Setup scene
     total_frames = blender_utils.setup_blender_scene(
-        fps=CONFIG["fps"],
-        duration_seconds=args.duration
+        fps=CONFIG["fps"], duration_seconds=args.duration
     )
-    print(f"Scene: {CONFIG['fps']} fps, {total_frames} frames, {args.duration}s duration")
+    print(
+        f"Scene: {CONFIG['fps']} fps, {total_frames} frames, {args.duration}s duration"
+    )
 
     # Load the screw model
     model_path = Path(args.model)
@@ -194,7 +203,7 @@ def main():
         z_travel=args.travel,
         thread_pitch=args.pitch,
         total_frames=total_frames,
-        direction="ccw"  # counter-clockwise as viewed from above
+        direction="ccw",  # counter-clockwise as viewed from above
     )
 
     # Add camera and lighting

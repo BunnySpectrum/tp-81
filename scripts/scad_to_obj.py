@@ -23,7 +23,11 @@ from datetime import datetime
 
 # Import the 3MF to OBJ converter from sibling module
 from convert_3mf_to_obj import convert_3mf_to_obj
-from conversion_utils import ConversionResult, ConversionResultEncoder, parse_openscad_output
+from conversion_utils import (
+    ConversionResult,
+    ConversionResultEncoder,
+    parse_openscad_output,
+)
 
 # Global list to collect conversion results
 _conversion_results: list[ConversionResult] = []
@@ -56,7 +60,9 @@ def log_openscad_output(scad_file: Path | str, stdout: str, stderr: str) -> None
         f.write("\n")
 
 
-def convert_scad_to_3mf(scad_path: Path | str, threemf_path: Path | str) -> tuple[bool, str]:
+def convert_scad_to_3mf(
+    scad_path: Path | str, threemf_path: Path | str
+) -> tuple[bool, str]:
     """
     Convert a SCAD file to 3MF format using OpenSCAD CLI.
 
@@ -73,7 +79,7 @@ def convert_scad_to_3mf(scad_path: Path | str, threemf_path: Path | str) -> tupl
         result = subprocess.run(
             ["openscad", "-o", str(threemf_path), str(scad_path)],
             capture_output=True,
-            text=True
+            text=True,
         )
 
         # Combine stdout and stderr for parsing
@@ -88,7 +94,9 @@ def convert_scad_to_3mf(scad_path: Path | str, threemf_path: Path | str) -> tupl
 
         return True, output
     except FileNotFoundError:
-        print("Error: OpenSCAD not found. Please install OpenSCAD and ensure it's in PATH.")
+        print(
+            "Error: OpenSCAD not found. Please install OpenSCAD and ensure it's in PATH."
+        )
         return False, ""
     except Exception as e:
         print(f"  Error running OpenSCAD: {e}")
@@ -169,7 +177,7 @@ def build_conversion_queue(
             queue.append((scad_file, obj_file))
     elif input_path.is_file():
         # If output is a directory, create file with same name
-        if output_path.is_dir() or str(output_path).endswith('/'):
+        if output_path.is_dir() or str(output_path).endswith("/"):
             obj_file = output_path / f"{input_path.stem}.obj"
         else:
             obj_file = output_path
@@ -194,7 +202,7 @@ def save_conversion_results(name: str | None = None) -> Path | None:
     if name:
         json_path = tmp_dir / f"{name}.json"
     else:
-        raise Exception('XXX')
+        raise Exception("XXX")
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         json_path = tmp_dir / f"conversion_{timestamp}.json"
 
@@ -212,13 +220,9 @@ def main():
         description="Convert OpenSCAD files to OBJ format (via 3MF, preserving colors)"
     )
     parser.add_argument(
-        "input",
-        help="Input .scad file or folder containing .scad files"
+        "input", help="Input .scad file or folder containing .scad files"
     )
-    parser.add_argument(
-        "output",
-        help="Output .obj file or folder for .obj files"
-    )
+    parser.add_argument("output", help="Output .obj file or folder for .obj files")
 
     args = parser.parse_args()
 
@@ -231,11 +235,15 @@ def main():
         sys.exit(1)
 
     # Warn if single file doesn't have .scad extension
-    if input_path.is_file() and input_path.suffix.lower() != '.scad':
+    if input_path.is_file() and input_path.suffix.lower() != ".scad":
         print(f"Warning: Input file does not have .scad extension")
 
     # Ensure output directory exists
-    if input_path.is_dir() or output_path.suffix == '' or str(output_path).endswith('/'):
+    if (
+        input_path.is_dir()
+        or output_path.suffix == ""
+        or str(output_path).endswith("/")
+    ):
         output_path.mkdir(parents=True, exist_ok=True)
     else:
         output_path.parent.mkdir(parents=True, exist_ok=True)

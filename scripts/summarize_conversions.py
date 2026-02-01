@@ -54,7 +54,9 @@ def main():
         return
 
     # Print header
-    print(f"{'File':<25} {'Time':>8} {'Verts':>7} {'Facets':>7} {'CGAL':>10} {'Simple':>6} {'Warnings'}")
+    print(
+        f"{'File':<25} {'Time':>8} {'Verts':>7} {'Facets':>7} {'CGAL':>10} {'Simple':>6} {'Warnings'}"
+    )
     print("-" * 85)
 
     # Print each result
@@ -81,11 +83,15 @@ def main():
         simple_str = "yes" if is_simple else "NO"
         warn_str = f"{len(warnings)} warning(s)" if warnings else ""
 
-        print(f"{name:<25} {format_time(time_s):>8} {verts:>7} {facets:>7} {format_bytes(cgal_bytes):>10} {simple_str:>6} {warn_str}")
+        print(
+            f"{name:<25} {format_time(time_s):>8} {verts:>7} {facets:>7} {format_bytes(cgal_bytes):>10} {simple_str:>6} {warn_str}"
+        )
 
     # Print totals
     print("-" * 85)
-    print(f"{'TOTAL':<25} {format_time(total_time):>8} {total_verts:>7} {total_facets:>7} {'':>10} {'':>6} {warnings_count} file(s) with warnings")
+    print(
+        f"{'TOTAL':<25} {format_time(total_time):>8} {total_verts:>7} {total_facets:>7} {'':>10} {'':>6} {warnings_count} file(s) with warnings"
+    )
     print(f"\n{len(results)} file(s) processed")
 
 

@@ -79,15 +79,13 @@ def parse_render_time(time_str: str) -> timedelta:
     match = re.match(r"(\d+):(\d+):(\d+\.?\d*)", time_str)
     if match:
         hours, minutes, seconds = match.groups()
-        return timedelta(
-            hours=int(hours),
-            minutes=int(minutes),
-            seconds=float(seconds)
-        )
+        return timedelta(hours=int(hours), minutes=int(minutes), seconds=float(seconds))
     return timedelta(0)
 
 
-def parse_openscad_output(source_file: Path | str, output: str, success: bool) -> ConversionResult:
+def parse_openscad_output(
+    source_file: Path | str, output: str, success: bool
+) -> ConversionResult:
     """
     Parse OpenSCAD stderr output into a ConversionResult.
 
@@ -113,7 +111,9 @@ def parse_openscad_output(source_file: Path | str, output: str, success: bool) -
 
     # Parse render time
     render_time_str = extract_str(r"Total rendering time:\s*(\d+:\d+:\d+\.?\d*)")
-    render_time = parse_render_time(render_time_str) if render_time_str else timedelta(0)
+    render_time = (
+        parse_render_time(render_time_str) if render_time_str else timedelta(0)
+    )
 
     # Parse is_simple
     simple_match = re.search(r"Simple:\s*(yes|no)", output)

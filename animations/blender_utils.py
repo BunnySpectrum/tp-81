@@ -9,7 +9,9 @@ from pathlib import Path
 import bpy
 
 
-def import_obj(filepath: Path | str, name: str = None, location: tuple = None) -> list[bpy.types.Object]:
+def import_obj(
+    filepath: Path | str, name: str = None, location: tuple = None
+) -> list[bpy.types.Object]:
     """
     Import an OBJ file and return all imported objects. (_bpy_types.Object)
 
@@ -109,7 +111,7 @@ def add_camera_and_light(objects=None, yaw: float = 45.0):
     bpy.context.scene.camera = camera
 
     # Add sun light
-    bpy.ops.object.light_add(type='SUN', location=light_location)
+    bpy.ops.object.light_add(type="SUN", location=light_location)
     light = bpy.context.object
     light.data.energy = 2.0
 
@@ -131,7 +133,7 @@ def save_blend_file(filepath: Path | str):
 
 def clear_scene():
     """Remove all objects from the scene."""
-    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
 
 

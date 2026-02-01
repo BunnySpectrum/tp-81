@@ -1,0 +1,8 @@
+line-length = 88
+exclude = ["libs"]
+
+[lint]
+select = ["E", "F", "I"]
+
+[format]
+quote-style = "double"

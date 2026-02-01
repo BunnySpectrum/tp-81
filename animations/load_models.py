@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 try:
     import bpy
+
     IN_BLENDER = True
 except ImportError:
     IN_BLENDER = False
@@ -38,32 +39,33 @@ def parse_args():
     # Find arguments after '--'
     try:
         idx = sys.argv.index("--")
-        args = sys.argv[idx + 1:]
+        args = sys.argv[idx + 1 :]
     except ValueError:
         args = []
 
     parser = argparse.ArgumentParser(description="Load OBJ models into Blender")
     parser.add_argument(
-        "--input-dir", "-i",
+        "--input-dir",
+        "-i",
         default="./renders",
-        help="Folder containing OBJ files (default: ./renders)"
+        help="Folder containing OBJ files (default: ./renders)",
     )
     parser.add_argument(
-        "--spacing", "-s",
+        "--spacing",
+        "-s",
         type=float,
         default=0,
-        help="Space between models in mm (default: auto-calculate from model size)"
+        help="Space between models in mm (default: auto-calculate from model size)",
     )
     parser.add_argument(
-        "--output", "-o",
-        default=None,
-        help="Save resulting .blend file (optional)"
+        "--output", "-o", default=None, help="Save resulting .blend file (optional)"
     )
     parser.add_argument(
-        "--clear-scene", "-c",
+        "--clear-scene",
+        "-c",
         action="store_true",
         default=True,
-        help="Clear existing objects from scene (default: True)"
+        help="Clear existing objects from scene (default: True)",
     )
 
     return parser.parse_args(args)
@@ -99,10 +101,13 @@ def load_all_models(input_dir: Path | str, spacing: float = 0):
 
     for obj_file in obj_files:
         # Check for accompanying .mtl file
-        mtl_file = obj_file.with_suffix('.mtl')
+        mtl_file = obj_file.with_suffix(".mtl")
         has_materials = mtl_file.exists()
 
-        print(f"  Importing: {obj_file.name}" + (" (with materials)" if has_materials else ""))
+        print(
+            f"  Importing: {obj_file.name}"
+            + (" (with materials)" if has_materials else "")
+        )
 
         # Import the model
         objects = blender_utils.import_obj(obj_file, name=obj_file.stem)
