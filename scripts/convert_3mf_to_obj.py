@@ -2,11 +2,11 @@
 """
 Convert 3MF files to OBJ format (with MTL for materials/colors).
 
-Requires: pip install trimesh lxml
+Dependencies (trimesh, lxml) are managed by Bazel via pip.parse.
 
 Usage:
-    python convert_3mf_to_obj.py input.3mf output.obj
-    python convert_3mf_to_obj.py input_folder/ output_folder/
+    bazel run //scripts:convert_3mf_to_obj -- input.3mf output.obj
+    bazel run //scripts:convert_3mf_to_obj -- input_folder/ output_folder/
 """
 
 import sys

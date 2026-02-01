@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Resolve the Python script from Bazel runfiles or co-located path
-if [[ -n "${RUNFILES_DIR:-}" ]]; then
-    PYTHON_SCRIPT="${RUNFILES_DIR}/tp_81/animations/animate_screw.py"
-else
-    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    PYTHON_SCRIPT="${SCRIPT_DIR}/animate_screw.py"
-fi
+# Resolve the Python script from Bazel runfiles
+RUNFILES_DIR="${RUNFILES_DIR:-${BASH_SOURCE[0]}.runfiles}"
+PYTHON_SCRIPT="${RUNFILES_DIR}/_main/animations/animate_screw.py"
 
-blender --background --python "${PYTHON_SCRIPT}" -- "$@"
+# Separate --background (Blender flag) from script args
+BLENDER_ARGS=()
+SCRIPT_ARGS=()
+for arg in "$@"; do
+    if [[ "$arg" == "--background" ]]; then
+        BLENDER_ARGS+=("--background")
+    else
+        SCRIPT_ARGS+=("$arg")
+    fi
+done
+
+blender "${BLENDER_ARGS[@]+"${BLENDER_ARGS[@]}"}" --python "${PYTHON_SCRIPT}" -- "${SCRIPT_ARGS[@]+"${SCRIPT_ARGS[@]}"}"

@@ -6,14 +6,13 @@ The screw moves up in Z while rotating counter-clockwise at a rate
 calculated from the thread pitch: one full rotation per pitch distance.
 
 Usage:
-    # With Blender GUI (for preview)
-    blender --python animations/animate_screw.py
-
-    # Headless (for automation)
-    blender --background --python animations/animate_screw.py
+    bazel run //animations:animate_screw
 
     # With custom parameters
-    blender --python animations/animate_screw.py -- --pitch 0.5 --travel 10
+    bazel run //animations:animate_screw -- --pitch 0.5 --travel 10
+
+    # Headless (no GUI)
+    bazel run //animations:animate_screw -- --background
 """
 
 import sys

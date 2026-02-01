@@ -3,7 +3,7 @@
 Summarize OpenSCAD conversion results from JSON files in tmp/.
 
 Usage:
-    python scripts/summarize_conversions.py
+    bazel run //scripts:summarize_conversions
 """
 
 import json

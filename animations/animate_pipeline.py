@@ -6,16 +6,17 @@ Exports OpenSCAD files to OBJ format (with MTL for colors/materials),
 then imports them into Blender for animation.
 
 Usage:
-    # With Blender GUI (for preview)
-    blender --python animate_pipeline.py
+    bazel run //animations:animate_pipeline
 
-    # Headless (for automation)
-    blender --background --python animate_pipeline.py
+    # With custom output path
+    bazel run //animations:animate_pipeline -- --output /path/to/animation.blend
 
-    # With custom output directory
-    blender --background --python animate_pipeline.py -- --output-dir /path/to/output
+    # Headless (no GUI)
+    bazel run //animations:animate_pipeline -- --background
 """
 
+import dataclasses
+import argparse
 import subprocess
 import sys
 import os
@@ -25,17 +26,57 @@ import bpy
 # Add script directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 import blender_utils
-import keyframe
+import blender_models
 
 
 # Configuration - modify these for your project
-CONFIG = {
-    "obj_output_dir": "renders",
-    "blend_output": "outputs/animation.blend",
-    "render_output": "renders/frame_",
-    "fps": 24,
-    "duration_seconds": 2,
-}
+# CONFIG = {
+#     "obj_output_dir": "renders",
+#     "blend_output": "outputs/animation.blend",
+#     # "render_output": "renders/frame_",
+#     "fps": 24,
+#     "duration_seconds": 2,
+# }
+@dataclasses.dataclass
+class AnimationConfig:
+    object_directory: Path
+    output_directory: Path
+    frames_per_second: int
+    duration_seconds: int
+
+CONFIG = AnimationConfig(
+    object_directory = Path('renders'),
+    output_directory = Path('outputs/animation.blend'),
+    frames_per_second=24,
+    duration_seconds=2
+    )
+
+
+
+
+
+
+def parse_args():
+    """Parse command line arguments after '--'."""
+    try:
+        idx = sys.argv.index("--")
+        args = sys.argv[idx + 1:]
+    except ValueError:
+        args = []
+
+    parser = argparse.ArgumentParser(description="OpenSCAD to Blender animation pipeline")
+    parser.add_argument(
+        "--output", "-o",
+        default=CONFIG.output_directory,
+        help=f"Output .blend file (default: {CONFIG.output_directory})"
+    )
+    parser.add_argument(
+        "--input-dir", "-i",
+        default=CONFIG.object_directory,
+        help=f"Directory containing OBJ files (default: {CONFIG.object_directory})"
+    )
+
+    return parser.parse_args(args)
 
 
 # ============================================================================
@@ -46,8 +87,8 @@ def animate_back_and_forth(obj,
                            distance: float = 10.0, 
                            total_frames: int = 48):
 
-    part = keyframe._BlenderPart(obj)
-    axis = keyframe.BlenderAxis.from_string(axis)
+    part = blender_models._BlenderPart(obj)
+    axis = blender_models.BlenderAxis.from_string(axis)
 
     # Frame 1: Start position
     part.translate(x=0, y=0, z=0, frames=1)
@@ -69,43 +110,6 @@ def animate_back_and_forth(obj,
                 for kf in fcurve.keyframe_points:
                     kf.interpolation = 'BEZIER'
 
-def _old_animate_back_and_forth(obj, axis: str = 'X', distance: float = 10.0, total_frames: int = 48):
-    """
-    Animate an object moving back and forth along an axis.
-
-    Args:
-        obj: Blender object to animate
-        axis: 'X', 'Y', or 'Z'
-        distance: How far to move
-        total_frames: Total animation length
-    """
-    import bpy
-
-    axis_index = {'X': 0, 'Y': 1, 'Z': 2}[axis.upper()]
-    start_location = list(obj.location)
-
-    # Frame 1: Start position
-    obj.keyframe_insert(data_path="location", frame=1)
-
-    # Middle frame: Moved position
-    moved_location = start_location.copy()
-    moved_location[axis_index] += distance
-    obj.location = moved_location
-    obj.keyframe_insert(data_path="location", frame=total_frames // 2)
-
-    # End frame: Back to start
-    obj.location = start_location
-    obj.keyframe_insert(data_path="location", frame=total_frames)
-
-    # Smooth interpolation
-    if obj.animation_data and obj.animation_data.action:
-        action = obj.animation_data.action
-        # Blender 5.0+ uses action.curves, older versions use action.fcurves
-        fcurves = getattr(action, 'fcurves', None) or getattr(action, 'curves', None)
-        if fcurves:
-            for fcurve in fcurves:
-                for keyframe in fcurve.keyframe_points:
-                    keyframe.interpolation = 'BEZIER'
 
 
 def animate_rotation(obj, axis: str = 'Z', degrees: float = 360.0, total_frames: int = 48):
@@ -170,19 +174,21 @@ def run_in_blender():
     """Main function when running inside Blender."""
     import bpy
 
+    args = parse_args()
+
     print("\n" + "="*50)
     print("OpenSCAD → Blender Animation Pipeline")
     print("="*50 + "\n")
 
     # Setup scene
     total_frames = blender_utils.setup_blender_scene(
-        fps=CONFIG["fps"],
-        duration_seconds=CONFIG["duration_seconds"]
+        fps=CONFIG.frames_per_second,
+        duration_seconds=CONFIG.duration_seconds
     )
-    print(f"Scene configured: {CONFIG['fps']} fps, {total_frames} frames")
+    print(f"Scene configured: {CONFIG.frames_per_second} fps, {total_frames} frames")
 
     # Get OBJ files from export directory
-    obj_dir = Path(CONFIG["obj_output_dir"])
+    obj_dir = Path(args.input_dir)
     obj_files = sorted(obj_dir.glob("*.obj")) if obj_dir.exists() else []
 
     if not obj_files:
@@ -214,28 +220,29 @@ def run_in_blender():
     blender_utils.add_camera_and_light()
 
     # Save the blend file
-    blender_utils.save_blend_file(CONFIG["blend_output"])
+    blender_utils.save_blend_file(args.output)
 
     print("\nDone! Open the .blend file in Blender to preview.")
     print("Or render with: blender -b animation.blend -a")
 
 
 def run_standalone():
+    raise NotImplementedError()
     """Export SCAD files when running outside Blender."""
     print("Running in standalone mode (exporting SCAD files)...")
 
-    if CONFIG["scad_files"]:
-        obj_files = export_all_scad_files(
-            CONFIG["scad_files"],
-            CONFIG["obj_output_dir"]
-        )
-        print(f"\nExported {len(obj_files)} OBJ file(s)")
-        print("Note: .mtl files with materials/colors are generated alongside .obj files")
-        print("\nNext step: Run this script with Blender:")
-        print(f"  blender --python {__file__}")
-    else:
-        print("No SCAD files configured in CONFIG['scad_files']")
-        print("Add your .scad files to the list and run again.")
+    # if CONFIG["scad_files"]:
+    #     obj_files = export_all_scad_files(
+    #         CONFIG["scad_files"],
+    #         CONFIG["obj_output_dir"]
+    #     )
+    #     print(f"\nExported {len(obj_files)} OBJ file(s)")
+    #     print("Note: .mtl files with materials/colors are generated alongside .obj files")
+    #     print("\nNext step: Run this script with Blender:")
+    #     print(f"  blender --python {__file__}")
+    # else:
+    #     print("No SCAD files configured in CONFIG['scad_files']")
+    #     print("Add your .scad files to the list and run again.")
 
 
 # Detect if running inside Blender

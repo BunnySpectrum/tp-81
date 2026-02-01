@@ -9,8 +9,8 @@ This uses a two-step conversion:
 OpenSCAD output is logged to ./tmp/openscad.log for debugging.
 
 Usage:
-    python scripts/scad_to_obj.py input.scad output.obj
-    python scripts/scad_to_obj.py models/ renders/
+    bazel run //scripts:scad_to_obj -- input.scad output.obj
+    bazel run //scripts:scad_to_obj -- models/ renders/
 """
 
 import json

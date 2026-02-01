@@ -5,10 +5,13 @@ Load all OBJ models from a folder into a Blender scene.
 OBJ files with accompanying .mtl files will have their colors/materials preserved.
 
 Usage:
-    blender --python load_models.py
-    blender --python load_models.py -- --input-dir /path/to/models
-    blender --python load_models.py -- --spacing 20
-    blender --background --python load_models.py -- --output scene.blend
+    bazel run //animations:load_models
+    bazel run //animations:load_models -- --input-dir /path/to/models
+    bazel run //animations:load_models -- --spacing 20
+    bazel run //animations:load_models -- --output scene.blend
+
+    # Headless (no GUI)
+    bazel run //animations:load_models -- --background
 """
 
 import sys
