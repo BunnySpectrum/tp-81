@@ -13,21 +13,22 @@ Usage:
     bazel run //scripts:scad_to_obj -- models/ renders/
 """
 
-import json
-import sys
 import argparse
+import json
 import subprocess
+import sys
 import tempfile
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
-# Import the 3MF to OBJ converter from sibling module
-from convert_3mf_to_obj import convert_3mf_to_obj
 from conversion_utils import (
     ConversionResult,
     ConversionResultEncoder,
     parse_openscad_output,
 )
+
+# Import the 3MF to OBJ converter from sibling module
+from convert_3mf_to_obj import convert_3mf_to_obj
 
 # Global list to collect conversion results
 _conversion_results: list[ConversionResult] = []
@@ -89,7 +90,7 @@ def convert_scad_to_3mf(
         log_openscad_output(scad_path, result.stdout, result.stderr)
 
         if result.returncode != 0:
-            print(f"  OpenSCAD error (see tmp/openscad.log for details)")
+            print("  OpenSCAD error (see tmp/openscad.log for details)")
             return False, output
 
         return True, output
@@ -106,7 +107,7 @@ def convert_scad_to_3mf(
 def print_conversion_warnings(result: ConversionResult) -> None:
     """Print warnings if the conversion has issues."""
     if not result.is_simple:
-        print(f"    ! Not a valid 2-manifold (is_simple=no)")
+        print("    ! Not a valid 2-manifold (is_simple=no)")
     for warning in result.warnings:
         print(f"    ! {warning}")
 
@@ -236,7 +237,7 @@ def main():
 
     # Warn if single file doesn't have .scad extension
     if input_path.is_file() and input_path.suffix.lower() != ".scad":
-        print(f"Warning: Input file does not have .scad extension")
+        print("Warning: Input file does not have .scad extension")
 
     # Ensure output directory exists
     if (

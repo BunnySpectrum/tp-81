@@ -6,6 +6,7 @@ These functions require Blender's bpy module and must be run from within Blender
 """
 
 from pathlib import Path
+
 import bpy
 
 

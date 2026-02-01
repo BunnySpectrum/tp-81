@@ -53,62 +53,19 @@ def animate_back_and_forth(
     distance: float = 10.0,
     total_frames: int = 48,
 ):
-    # Frame 1: Start position
     part.translate(x=0, y=0, z=0, frames=1)
-
-    # Middle frame: Moved position
-    part.translate_set(actions=[(axis, distance)], frames=total_frames // 2)
-
-    # End frame: Back to start
-    part.translate_set(actions=[(axis, -distance)], frames=total_frames)
-
-    # Smooth interpolation
-    obj = part._object
-    if obj.animation_data and obj.animation_data.action:
-        action = obj.animation_data.action
-        # Blender 5.0+ uses action.curves, older versions use action.fcurves
-        fcurves = getattr(action, "fcurves", None) or getattr(action, "curves", None)
-        if fcurves:
-            for fcurve in fcurves:
-                for kf in fcurve.keyframe_points:
-                    kf.interpolation = "BEZIER"
+    part.translate_stack(actions=[(axis, distance)], frames=total_frames // 2)
+    part.translate_stack(actions=[(axis, -distance)], frames=total_frames)
 
 
 def animate_rotation(
-    obj, axis: str = "Z", degrees: float = 360.0, total_frames: int = 48
+    part: blender_models.BlenderPart,
+    axis: blender_models.BlenderAxis,
+    degrees: float = 360.0,
+    total_frames: int = 48,
 ):
-    """
-    Animate an object rotating around an axis.
-
-    Args:
-        obj: Blender object to animate
-        axis: 'X', 'Y', or 'Z'
-        degrees: Total rotation in degrees
-        total_frames: Total animation length
-    """
-    import math
-
-    axis_index = {"X": 0, "Y": 1, "Z": 2}[axis.upper()]
-    radians = math.radians(degrees)
-
-    # Frame 1: Start rotation
-    obj.keyframe_insert(data_path="rotation_euler", frame=1)
-
-    # End frame: Rotated
-    rotation = list(obj.rotation_euler)
-    rotation[axis_index] += radians
-    obj.rotation_euler = rotation
-    obj.keyframe_insert(data_path="rotation_euler", frame=total_frames)
-
-    # Linear interpolation for constant speed rotation
-    if obj.animation_data and obj.animation_data.action:
-        action = obj.animation_data.action
-        # Blender 5.0+ uses action.curves, older versions use action.fcurves
-        fcurves = getattr(action, "fcurves", None) or getattr(action, "curves", None)
-        if fcurves:
-            for fcurve in fcurves:
-                for keyframe in fcurve.keyframe_points:
-                    keyframe.interpolation = "LINEAR"
+    part.rotate(x=0, y=0, z=0, frames=1)
+    part.rotate_stack(actions=[(axis, degrees)], frames=total_frames)
 
 
 def render_animation(output_path: Path | str, format: str = "PNG"):
@@ -165,7 +122,8 @@ def run_in_blender(config: AnimationConfig):
         for i, obj_file in enumerate(obj_files):
             spec = blender_models.BlenderFileSpec(obj_file)
             part = spec.load()
-            part._object.location = (i * 15, 0, 0)
+            part.set_location(blender_models.BlenderLocation(x=i * 15, y=0, z=0))
+
             print(f"  Imported: {obj_file.name}")
 
             # Example animation: first part moves, others rotate
@@ -178,8 +136,8 @@ def run_in_blender(config: AnimationConfig):
                 )
             else:
                 animate_rotation(
-                    part._object,
-                    axis="Z",
+                    part,
+                    axis=blender_models.BlenderAxis.Z,
                     degrees=360,
                     total_frames=total_frames,
                 )

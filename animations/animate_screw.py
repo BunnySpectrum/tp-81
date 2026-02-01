@@ -15,26 +15,15 @@ Usage:
     bazel run //animations:animate_screw -- --background
 """
 
-import sys
 import argparse
 import math
+import sys
 from pathlib import Path
 
 # Add script directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
-
-try:
-    import bpy
-
-    IN_BLENDER = True
-except ImportError:
-    IN_BLENDER = False
-    print("Error: This script must be run from within Blender")
-    print("Usage: blender --python animations/animate_screw.py")
-    sys.exit(1)
-
+import blender_models
 import blender_utils
-
 
 # Configuration
 CONFIG = {
@@ -101,7 +90,7 @@ def parse_args():
 
 
 def animate_screw_threading(
-    obj, z_travel: float, thread_pitch: float, total_frames: int, direction: str = "ccw"
+    obj, z_travel: float, thread_pitch: float, total_frames: int, right_handed: bool
 ):
     """
     Animate a screw moving up in Z while rotating based on thread pitch.
@@ -116,47 +105,29 @@ def animate_screw_threading(
         total_frames: Total animation length in frames
         direction: "ccw" for counter-clockwise, "cw" for clockwise (when viewed from +Z)
     """
+
+    part = blender_models.BlenderPart(obj)
     # Calculate total rotation needed
     # revolutions = z_travel / thread_pitch
     # For counter-clockwise rotation (unscrewing), rotation is positive around Z
     revolutions = z_travel / thread_pitch
     total_rotation_deg = revolutions * 360.0
 
-    # Counter-clockwise is positive rotation around Z in Blender
-    if direction == "cw":
+    if not right_handed:
         total_rotation_deg = -total_rotation_deg
 
-    total_rotation_rad = math.radians(total_rotation_deg)
-
-    print(f"  Z travel: {z_travel} mm")
-    print(f"  Thread pitch: {thread_pitch} mm")
-    print(f"  Revolutions: {revolutions:.2f}")
-    print(f"  Total rotation: {total_rotation_deg:.1f} degrees ({direction})")
-
     # Store starting values
+    part.set_rotation(blender_models.BlenderRotation(0, 0, 0))
     start_z = obj.location.z
-    start_rotation = obj.rotation_euler.z
+    start_rotation = math.degrees(obj.rotation_euler.z)
 
     # Frame 1: Start position
-    obj.location.z = start_z
-    obj.rotation_euler.z = start_rotation
-    obj.keyframe_insert(data_path="location", frame=1)
-    obj.keyframe_insert(data_path="rotation_euler", frame=1)
+    part.translate(x=0, y=0, z=start_z, frames=1)
+    part.rotate(x=0, y=0, z=start_rotation, frames=1)
 
     # Final frame: End position
-    obj.location.z = start_z + z_travel
-    obj.rotation_euler.z = start_rotation + total_rotation_rad
-    obj.keyframe_insert(data_path="location", frame=total_frames)
-    obj.keyframe_insert(data_path="rotation_euler", frame=total_frames)
-
-    # Set linear interpolation for constant speed
-    if obj.animation_data and obj.animation_data.action:
-        action = obj.animation_data.action
-        fcurves = getattr(action, "fcurves", None) or getattr(action, "curves", None)
-        if fcurves:
-            for fcurve in fcurves:
-                for keyframe in fcurve.keyframe_points:
-                    keyframe.interpolation = "LINEAR"
+    part.translate(x=0, y=0, z=start_z + z_travel, frames=total_frames)
+    part.rotate(x=0, y=0, z=start_rotation + total_rotation_deg, frames=total_frames)
 
 
 def main():
@@ -188,14 +159,6 @@ def main():
     screw_obj = imported_objects[0]
     print(f"  Imported: {screw_obj.name}")
 
-    # Apply initial rotation if configured
-    initial_rot = CONFIG.get("initial_rotation_deg")
-    if initial_rot:
-        screw_obj.rotation_euler.x = math.radians(initial_rot[0])
-        screw_obj.rotation_euler.y = math.radians(initial_rot[1])
-        screw_obj.rotation_euler.z = math.radians(initial_rot[2])
-        print(f"  Applied initial rotation: {initial_rot} degrees")
-
     # Animate the screw
     print("\nAnimating screw...")
     animate_screw_threading(
@@ -203,7 +166,7 @@ def main():
         z_travel=args.travel,
         thread_pitch=args.pitch,
         total_frames=total_frames,
-        direction="ccw",  # counter-clockwise as viewed from above
+        right_handed=True,
     )
 
     # Add camera and lighting

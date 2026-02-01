@@ -14,8 +14,8 @@ Usage:
     bazel run //animations:load_models -- --background
 """
 
-import sys
 import argparse
+import sys
 from pathlib import Path
 
 # Add script directory to path for imports

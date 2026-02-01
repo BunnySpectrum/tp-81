@@ -9,8 +9,8 @@ Usage:
     bazel run //scripts:convert_3mf_to_obj -- input_folder/ output_folder/
 """
 
-import sys
 import argparse
+import sys
 from pathlib import Path
 
 try:
@@ -102,7 +102,7 @@ def main():
     elif input_path.is_file():
         # Convert single file
         if input_path.suffix.lower() != ".3mf":
-            print(f"Warning: Input file does not have .3mf extension")
+            print("Warning: Input file does not have .3mf extension")
 
         # If output is a directory, create file with same name
         if output_path.is_dir() or str(output_path).endswith("/"):
