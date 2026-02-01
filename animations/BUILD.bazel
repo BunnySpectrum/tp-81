@@ -1,0 +1,79 @@
+load("@rules_python//python:defs.bzl", "py_library")
+
+# ---- Shared libraries (require bpy at runtime via Blender) ----
+
+py_library(
+    name = "blender_utils",
+    srcs = ["blender_utils.py"],
+    imports = ["."],
+    visibility = ["//visibility:public"],
+)
+
+py_library(
+    name = "keyframe",
+    srcs = ["keyframe.py"],
+    imports = ["."],
+    visibility = ["//visibility:public"],
+)
+
+# ---- Blender script libraries ----
+# These are py_library (not py_binary) because they require
+# Blender's Python interpreter to provide the bpy module.
+
+py_library(
+    name = "animate_pipeline_lib",
+    srcs = ["animate_pipeline.py"],
+    imports = ["."],
+    deps = [
+        ":blender_utils",
+        ":keyframe",
+    ],
+)
+
+py_library(
+    name = "animate_screw_lib",
+    srcs = ["animate_screw.py"],
+    imports = ["."],
+    deps = [
+        ":blender_utils",
+    ],
+)
+
+py_library(
+    name = "load_models_lib",
+    srcs = ["load_models.py"],
+    imports = ["."],
+    deps = [
+        ":blender_utils",
+    ],
+)
+
+# ---- Shell wrappers for running via Blender ----
+
+sh_binary(
+    name = "animate_pipeline",
+    srcs = ["run_animate_pipeline.sh"],
+    data = [
+        "animate_pipeline.py",
+        "blender_utils.py",
+        "keyframe.py",
+    ],
+)
+
+sh_binary(
+    name = "animate_screw",
+    srcs = ["run_animate_screw.sh"],
+    data = [
+        "animate_screw.py",
+        "blender_utils.py",
+    ],
+)
+
+sh_binary(
+    name = "load_models",
+    srcs = ["run_load_models.sh"],
+    data = [
+        "load_models.py",
+        "blender_utils.py",
+    ],
+)

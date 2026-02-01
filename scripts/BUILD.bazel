@@ -1,0 +1,52 @@
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
+
+# ---- Libraries ----
+
+py_library(
+    name = "conversion_utils",
+    srcs = ["conversion_utils.py"],
+    imports = ["."],
+    visibility = ["//visibility:public"],
+)
+
+py_library(
+    name = "convert_3mf_to_obj_lib",
+    srcs = ["convert_3mf_to_obj.py"],
+    imports = ["."],
+    deps = [
+        "@pip//trimesh",
+        "@pip//lxml",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# ---- Binaries ----
+
+py_binary(
+    name = "convert_3mf_to_obj",
+    srcs = ["convert_3mf_to_obj.py"],
+    main = "convert_3mf_to_obj.py",
+    imports = ["."],
+    deps = [
+        "@pip//trimesh",
+        "@pip//lxml",
+    ],
+)
+
+py_binary(
+    name = "scad_to_obj",
+    srcs = ["scad_to_obj.py"],
+    main = "scad_to_obj.py",
+    imports = ["."],
+    deps = [
+        ":conversion_utils",
+        ":convert_3mf_to_obj_lib",
+    ],
+)
+
+py_binary(
+    name = "summarize_conversions",
+    srcs = ["summarize_conversions.py"],
+    main = "summarize_conversions.py",
+    imports = ["."],
+)

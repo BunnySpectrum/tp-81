@@ -1,0 +1,23 @@
+module(
+    name = "tp_81",
+    version = "0.0.1",
+)
+
+# ---- rules_python ----
+bazel_dep(name = "rules_python", version = "1.1.0")
+
+# Register a hermetic Python 3.13 toolchain
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(
+    python_version = "3.13",
+    is_default = True,
+)
+
+# ---- pip dependencies ----
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "pip",
+    python_version = "3.13",
+    requirements_lock = "//:requirements_lock.txt",
+)
+use_repo(pip, "pip")
