@@ -21,17 +21,11 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-from conversion_utils import (
-    ConversionResult,
-    ConversionResultEncoder,
-    parse_openscad_output,
-)
-
-# Import the 3MF to OBJ converter from sibling module
-from convert_3mf_to_obj import convert_3mf_to_obj
+import conversion_utils
+import convert_3mf_to_obj
 
 # Global list to collect conversion results
-_conversion_results: list[ConversionResult] = []
+_conversion_results: list[conversion_utils.ConversionResult] = []
 
 
 def get_log_path() -> Path:
@@ -104,7 +98,7 @@ def convert_scad_to_3mf(
         return False, ""
 
 
-def print_conversion_warnings(result: ConversionResult) -> None:
+def print_conversion_warnings(result: conversion_utils.ConversionResult) -> None:
     """Print warnings if the conversion has issues."""
     if not result.is_simple:
         print("    ! Not a valid 2-manifold (is_simple=no)")
@@ -133,7 +127,9 @@ def convert_scad_to_obj(scad_path: Path | str, obj_path: Path | str) -> bool:
     try:
         # Step 1: SCAD -> 3MF
         scad_success, openscad_output = convert_scad_to_3mf(scad_path, threemf_path)
-        result = parse_openscad_output(scad_path, openscad_output, success=scad_success)
+        result = conversion_utils.parse_openscad_output(
+            scad_path, openscad_output, success=scad_success
+        )
 
         if not scad_success:
             _conversion_results.append(result)
@@ -141,7 +137,7 @@ def convert_scad_to_obj(scad_path: Path | str, obj_path: Path | str) -> bool:
             return False
 
         # Step 2: 3MF -> OBJ
-        if not convert_3mf_to_obj(threemf_path, obj_path):
+        if not convert_3mf_to_obj.convert_3mf_to_obj(threemf_path, obj_path):
             result.success = False
             _conversion_results.append(result)
             print_conversion_warnings(result)
@@ -210,7 +206,7 @@ def save_conversion_results(name: str | None = None) -> Path | None:
     data = [result.to_dict() for result in _conversion_results]
 
     with json_path.open("w") as f:
-        json.dump(data, f, indent=2, cls=ConversionResultEncoder)
+        json.dump(data, f, indent=2, cls=conversion_utils.ConversionResultEncoder)
 
     print(f"Conversion results saved to: {json_path}")
     return json_path
