@@ -16,34 +16,11 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Hashable
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 import animation_spec
-
-
-class PcbScrew:
-    def __init__(self, model_id: Hashable, obj_path: Path) -> None:
-        self.spec = animation_spec.ModelFileSpec(
-            alias=str(model_id),
-            obj_path=obj_path,
-        )
-
-    def model_id(self) -> Hashable:
-        return self.spec.alias
-
-    def thread_pitch_mm(self) -> float:
-        return 0.65
-
-    def right_handed(self) -> bool:
-        return True
-
-
-pcb_screw_a = PcbScrew(
-    model_id="pcb-screw-a",
-    obj_path=Path("renders/pcb-screw.obj"),
-)
+import tp_81_spec
 
 # Configuration (mirrors animate_screw.py CONFIG)
 BLEND_OUTPUT = Path("outputs/screw_animation.blend")
@@ -67,12 +44,9 @@ def build_spec(
     )
 
 
+# zzz wonder if I need this. or if I can just iterate over the steps
 def _default_models() -> list[animation_spec.ModelFileSpec]:
-    return [
-        animation_spec.ModelFileSpec(
-            alias="screw", obj_path=Path("renders/pcb-screw.obj")
-        ),
-    ]
+    return [tp_81_spec.pcb_screw_a.spec()]
 
 
 def _default_steps(
@@ -85,16 +59,16 @@ def _default_steps(
     return [
         # Unscrew: rise + spin over the first half
         *animation_spec.unscrew_steps(
-            pcb_screw_a.model_id(),
+            tp_81_spec.pcb_screw_a.model_id(),
             z_travel=z_travel_mm,
-            thread_pitch=pcb_screw_a.thread_pitch_mm(),
+            thread_pitch=tp_81_spec.pcb_screw_a.thread_pitch_mm(),
             start_time=0.0,
             end_time=halfway,
-            right_handed=pcb_screw_a.right_handed(),
+            right_handed=tp_81_spec.pcb_screw_a.right_handed(),
         ),
         # Drift away over the second half
         animation_spec.TranslateStep(
-            model_id=pcb_screw_a.model_id(),
+            model_id=tp_81_spec.pcb_screw_a.model_id(),
             actions=[
                 (animation_spec.Axis.X, z_travel_mm),
                 (animation_spec.Axis.Y, z_travel_mm),

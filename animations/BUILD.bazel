@@ -9,6 +9,16 @@ py_library(
     visibility = ["//visibility:public"],
 )
 
+py_library(
+    name = "tp_81_spec",
+    srcs = ["tp_81_spec.py"],
+    imports = ["."],
+    deps = [
+        ":animation_spec",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 # ---- Shared libraries (require bpy at runtime via Blender) ----
 
 py_library(
@@ -63,6 +73,7 @@ py_library(
     imports = ["."],
     deps = [
         ":animation_spec",
+        ":tp_81_spec",
     ],
 )
 
@@ -102,6 +113,7 @@ sh_binary(
     data = [
         "screw_removal_spec.py",
         "animation_spec.py",
+        "tp_81_spec.py",
         "blender_utils.py",
         "blender_models.py",
     ],
